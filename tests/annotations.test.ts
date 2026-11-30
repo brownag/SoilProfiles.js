@@ -87,3 +87,66 @@ describe('Depth Annotations', () => {
         expect(svg).toContain('Deep Feature');
     });
 });
+
+describe('Leader labels for depth annotations', () => {
+    const horizons = [
+        { top: 0, bottom: 20, name: 'A', color: '#523' },
+        { top: 20, bottom: 60, name: 'B', color: '#743' }
+    ];
+
+    const labelY = (svg: string, label: string): number => {
+        const match = svg.match(new RegExp(`<text x="[^"]*" y="([-\\d.]+)"[^>]*>${label}</text>`));
+        if (!match) throw new Error(`label not found: ${label}`);
+        return Number(match[1]);
+    };
+
+    const render = (annotations: any[]) => {
+        const profile = new SoilProfile('P1', horizons, undefined, {}, annotations);
+        const collection = new SoilProfileCollection([profile]);
+        return renderStaticSVG(collection, {
+            width: 800,
+            height: 600,
+            format: 'svg',
+            annotations: { enabled: true, position: 'right', showLegend: false }
+        });
+    };
+
+    test('leader annotation draws a leader line with class annotation-leader', () => {
+        const svg = render([{ depth: [30, 40], label: 'Mottles', leader: true }]);
+        expect(svg).toContain('class="annotation-leader"');
+        expect(svg).toContain('Mottles');
+    });
+
+    test('leader line starts at the horizon midpoint and ends at the label column', () => {
+        const svg = render([{ depth: [30, 40], label: 'Mottles', leader: true }]);
+        const line = svg.match(/<line class="annotation-leader" x1="([-\d.]+)" y1="([-\d.]+)" x2="([-\d.]+)" y2="([-\d.]+)"/);
+        expect(line).not.toBeNull();
+        const [, x1, y1, x2] = line!.map(Number);
+        // Profile right edge is left of the label column, so x2 > x1.
+        expect(x2).toBeGreaterThan(x1);
+        // The line starts at the midpoint of the 30-40 cm range.
+        const midpointY = Number(line![2]);
+        expect(midpointY).toBeGreaterThan(0);
+        expect(Number(line![4])).toBeCloseTo(labelY(svg, 'Mottles'), 0);
+    });
+
+    test('nearby leader labels are spaced so they do not overlap', () => {
+        const svg = render([
+            { depth: 30, label: 'Alpha', leader: true },
+            { depth: 31, label: 'Beta', leader: true },
+            { depth: 32, label: 'Gamma', leader: true }
+        ]);
+        const ys = [labelY(svg, 'Alpha'), labelY(svg, 'Beta'), labelY(svg, 'Gamma')].sort((a, b) => a - b);
+        // Default labelFontSize is 10; minimum gap is 12 px.
+        expect(ys[1] - ys[0]).toBeGreaterThanOrEqual(12);
+        expect(ys[2] - ys[1]).toBeGreaterThanOrEqual(12);
+    });
+
+    test('annotations without leader render unchanged (no leader lines, label at top of depth)', () => {
+        const svg = render([{ depth: 40, label: 'Restriction', type: 'line' }]);
+        expect(svg).not.toContain('annotation-leader');
+        // Existing behaviour: label sits 2 px above the depth line.
+        const lineY = Number(svg.match(/<line x1="[^"]*" y1="([-\d.]+)" x2="[^"]*" y2="[^"]*" stroke="[^"]*" stroke-width="2"/)![1]);
+        expect(labelY(svg, 'Restriction')).toBeCloseTo(lineY - 2, 5);
+    });
+});

@@ -20,8 +20,9 @@ export function renderAnnotationsSVG(
     const annotationWidth = options.width || 60;
     const fontSize = options.labelFontSize || 10;
     const isOverlay = options.position === 'overlay';
+    const leaderLabelY = computeLeaderLabelYs(profile, padding, depthScale, fontSize);
 
-    profile.depthAnnotations.forEach(ann => {
+    profile.depthAnnotations.forEach((ann, index) => {
         let top: number;
         let bottom: number;
         let type = ann.type;
@@ -44,6 +45,17 @@ export function renderAnnotationsSVG(
         const x = isOverlay ? xOffset : xOffset + profileWidth + 5;
         const width = isOverlay ? profileWidth : annotationWidth;
 
+        if (ann.leader) {
+            // Leader: short line from the depth (or range midpoint) on the profile edge
+            // to a label in the right-hand column. Label y is spaced to avoid overlaps.
+            const labelY = leaderLabelY.get(index) ?? yTop;
+            const midY = (yTop + yBottom) / 2;
+            const columnX = xOffset + profileWidth + 5;
+            svg += `<line class="annotation-leader" x1="${xOffset + profileWidth}" y1="${midY}" x2="${columnX - 2}" y2="${labelY}" stroke="${color}" stroke-width="1" />`;
+            svg += `<text x="${columnX + 2}" y="${labelY}" font-family="Arial" font-size="${fontSize}" fill="${theme.textColor}" dominant-baseline="middle">${escapeSvgText(ann.label)}</text>`;
+            return;
+        }
+
         if (type === 'zone') {
             svg += `<rect x="${x}" y="${yTop}" width="${width}" height="${Math.max(yBottom - yTop, 1)}" fill="${color}" opacity="${opacity}" stroke="${color}" stroke-width="0.5" />`;
             // Label for zone
@@ -58,6 +70,39 @@ export function renderAnnotationsSVG(
     });
 
     return svg;
+}
+
+/**
+ * Compute label y positions for leader annotations in one profile.
+ * Labels sit at their depth (range midpoint or single depth), then are pushed
+ * down so that consecutive labels are at least `fontSize + 2` px apart.
+ */
+function computeLeaderLabelYs(
+    profile: SoilProfile,
+    padding: number,
+    depthScale: number,
+    fontSize: number
+): Map<number, number> {
+    const minGap = fontSize + 2;
+    const entries: Array<{ index: number; desired: number }> = [];
+
+    profile.depthAnnotations.forEach((ann, index) => {
+        if (!ann.leader) return;
+        const [top, bottom] = Array.isArray(ann.depth) ? ann.depth : [ann.depth, ann.depth];
+        const desired = padding + ((top + bottom) / 2) * depthScale;
+        entries.push({ index, desired });
+    });
+
+    entries.sort((a, b) => a.desired - b.desired);
+
+    const result = new Map<number, number>();
+    let previous = -Infinity;
+    for (const entry of entries) {
+        const y = Math.max(entry.desired, previous + minGap);
+        result.set(entry.index, y);
+        previous = y;
+    }
+    return result;
 }
 
 export function renderAnnotationLegendSVG(profiles: SoilProfileCollection, x: number, y: number, theme: any): string {
