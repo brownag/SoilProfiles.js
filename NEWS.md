@@ -1,3 +1,7 @@
+# SoilProfiles.js 0.3.1 (2026-11-30)
+
+* Depth annotations accept `leader: true`. A leader draws a short line from the depth (or range midpoint) on the profile edge to a label in the right-hand annotation column, and labels are spaced so they do not overlap. Useful for thin horizons that are too short to label inside. Default output is unchanged for annotations without `leader`.
+
 # SoilProfiles.js 0.3.0 (2026-11-29)
 
 * `munsellToHex()` returns different (more accurate) hex colours for chromatic Munsell notations. Neutral grays (`N v/0`) are unchanged.

@@ -71,6 +71,7 @@ export interface DepthAnnotation {
   color?: string;                     // optional thematic color (hex or CSS)
   type?: 'line' | 'zone' | 'marker';  // visualization type (default: 'zone' for ranges, 'line' for single)
   opacity?: number;                   // 0-1, default 0.3 for zones
+  leader?: boolean;                   // draw a leader line from the depth to a label in the right-hand column (position 'right')
 }
 
 export interface RenderAnnotationsOptions {
