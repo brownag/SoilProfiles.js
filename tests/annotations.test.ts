@@ -150,3 +150,49 @@ describe('Leader labels for depth annotations', () => {
         expect(labelY(svg, 'Restriction')).toBeCloseTo(lineY - 2, 5);
     });
 });
+
+describe('Leader labels: overlay mode and label collisions', () => {
+    const horizons = [
+        { top: 0, bottom: 20, name: 'A', color: '#523' },
+        { top: 20, bottom: 60, name: 'B', color: '#743' }
+    ];
+
+    const labelY = (svg: string, label: string): number => {
+        const match = svg.match(new RegExp(`<text x="[^"]*" y="([-\\d.]+)"[^>]*>${label}</text>`));
+        if (!match) throw new Error(`label not found: ${label}`);
+        return Number(match[1]);
+    };
+
+    const render = (annotations: any[], position: 'right' | 'overlay') => {
+        const profile = new SoilProfile('P1', horizons, undefined, {}, annotations);
+        return renderStaticSVG(new SoilProfileCollection([profile]), {
+            width: 800,
+            height: 600,
+            format: 'svg',
+            annotations: { enabled: true, position, showLegend: false }
+        });
+    };
+
+    test('leader is ignored in overlay mode and renders as a plain annotation', () => {
+        const svg = render([{ depth: [30, 40], label: 'Mottles', leader: true }], 'overlay');
+        expect(svg).not.toContain('annotation-leader');
+        expect(svg).toContain('Mottles');
+    });
+
+    test('leader label moves below a zone label at the same depth', () => {
+        const svg = render([
+            { depth: [30, 40], label: 'Zone', type: 'zone' },
+            { depth: 35, label: 'Lead', leader: true }
+        ], 'right');
+        expect(Math.abs(labelY(svg, 'Lead') - labelY(svg, 'Zone'))).toBeGreaterThanOrEqual(12);
+    });
+
+    test('non-leader labels keep their default positions when leaders are present', () => {
+        const svg = render([
+            { depth: 40, label: 'Restriction', type: 'line' },
+            { depth: 40, label: 'Lead', leader: true }
+        ], 'right');
+        const lineY = Number(svg.match(/<line x1="[^"]*" y1="([-\d.]+)" x2="[^"]*" y2="[^"]*" stroke="[^"]*" stroke-width="2"/)![1]);
+        expect(labelY(svg, 'Restriction')).toBeCloseTo(lineY - 2, 5);
+    });
+});

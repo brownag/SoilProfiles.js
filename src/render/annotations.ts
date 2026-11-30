@@ -20,7 +20,7 @@ export function renderAnnotationsSVG(
     const annotationWidth = options.width || 60;
     const fontSize = options.labelFontSize || 10;
     const isOverlay = options.position === 'overlay';
-    const leaderLabelY = computeLeaderLabelYs(profile, padding, depthScale, fontSize);
+    const leaderLabelY = computeLeaderLabelYs(profile, padding, depthScale, fontSize, isOverlay);
 
     profile.depthAnnotations.forEach((ann, index) => {
         let top: number;
@@ -45,9 +45,10 @@ export function renderAnnotationsSVG(
         const x = isOverlay ? xOffset : xOffset + profileWidth + 5;
         const width = isOverlay ? profileWidth : annotationWidth;
 
-        if (ann.leader) {
+        if (ann.leader && !isOverlay) {
             // Leader: short line from the depth (or range midpoint) on the profile edge
-            // to a label in the right-hand column. Label y is spaced to avoid overlaps.
+            // to a label in the right-hand column. Label y avoids other labels in that column.
+            // Leaders are only supported with position 'right'; in 'overlay' they render as plain annotations.
             const labelY = leaderLabelY.get(index) ?? yTop;
             const midY = (yTop + yBottom) / 2;
             const columnX = xOffset + profileWidth + 5;
@@ -73,32 +74,53 @@ export function renderAnnotationsSVG(
 }
 
 /**
- * Compute label y positions for leader annotations in one profile.
- * Labels sit at their depth (range midpoint or single depth), then are pushed
- * down so that consecutive labels are at least `fontSize + 2` px apart.
+ * Compute label y positions for leader annotations in one profile's right-hand column.
+ * Labels sit at their depth (range midpoint or single depth). Non-leader labels in the
+ * same column are fixed obstacles: only leader labels move.
+ * Leader labels are kept at least `fontSize + 2` px apart from each other and from obstacles.
+ * Returns an empty map for overlay mode, where leaders are not drawn.
  */
 function computeLeaderLabelYs(
     profile: SoilProfile,
     padding: number,
     depthScale: number,
-    fontSize: number
+    fontSize: number,
+    isOverlay: boolean
 ): Map<number, number> {
+    const result = new Map<number, number>();
+    if (isOverlay) return result;
+
     const minGap = fontSize + 2;
     const entries: Array<{ index: number; desired: number }> = [];
+    const obstacles: number[] = [];
 
     profile.depthAnnotations.forEach((ann, index) => {
-        if (!ann.leader) return;
         const [top, bottom] = Array.isArray(ann.depth) ? ann.depth : [ann.depth, ann.depth];
-        const desired = padding + ((top + bottom) / 2) * depthScale;
-        entries.push({ index, desired });
+        const yTop = padding + top * depthScale;
+        const yBottom = padding + bottom * depthScale;
+        if (ann.leader) {
+            entries.push({ index, desired: padding + ((top + bottom) / 2) * depthScale });
+            return;
+        }
+        // Same y as the zone label (midpoint) or line label (2 px above the depth line).
+        const isZone = (ann.type ?? (Array.isArray(ann.depth) ? 'zone' : 'line')) === 'zone';
+        obstacles.push(isZone ? yTop + (yBottom - yTop) / 2 : yTop - 2);
     });
 
     entries.sort((a, b) => a.desired - b.desired);
 
-    const result = new Map<number, number>();
     let previous = -Infinity;
     for (const entry of entries) {
-        const y = Math.max(entry.desired, previous + minGap);
+        let y = entry.desired;
+        // Repeat until stable: each step only moves y down, so this terminates.
+        for (;;) {
+            const before = y;
+            y = Math.max(y, previous + minGap);
+            for (const obstacle of obstacles) {
+                if (Math.abs(y - obstacle) < minGap) y = obstacle + minGap;
+            }
+            if (y === before) break;
+        }
         result.set(entry.index, y);
         previous = y;
     }
