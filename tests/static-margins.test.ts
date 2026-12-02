@@ -40,6 +40,17 @@ describe('renderStaticSVG margin and profileGap', () => {
         expect(b[0]).toBe(110);
     });
 
+    it('thumbnail mode: an oversized profileGap shrinks to fit', () => {
+        const rects = horizonRects(renderStaticSVG(two(), { width: 210, height: 110, format: 'svg', mode: 'thumbnail', profileGap: 220 }));
+        expect(rects[0][2]).toBeGreaterThanOrEqual(0);
+        expect(rects[2][0] + rects[2][2]).toBeLessThanOrEqual(210 - 5);
+    });
+
+    it('depth axis title stays inside the viewport for a small left margin', () => {
+        const svg = renderStaticSVG(one(), { width: 300, height: 400, format: 'svg', margin: { left: 40 } });
+        expect(Number(svg.match(/<text x="([\d.-]+)"[^>]*>Depth \(cm\)/)![1])).toBeGreaterThan(0);
+    });
+
     it('properties mode: pH axis sits in the bottom margin', () => {
         const svg = renderStaticSVG(one(), { width: 300, height: 400, format: 'svg', mode: 'properties', margin: { bottom: 60 } });
         expect(svg).toMatch(new RegExp(`<line x1="[\\d.]+" y1="${400 - 30 - 3}" x2="[\\d.]+" y2="${400 - 30 + 3}"`));

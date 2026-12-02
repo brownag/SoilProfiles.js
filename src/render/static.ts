@@ -68,11 +68,13 @@ export function renderStaticSVG(profiles: SoilProfileCollection, options: Static
 
 function renderThumbnailMode(profiles: SoilProfileCollection, width: number, height: number, theme: any, options: StaticRenderOptions): string {
     const margin = resolveMargin(options, THUMBNAIL_MARGIN);
-    const gap = finiteNumber(options.profileGap, 0);
     const maxDepth = profiles.getMaxDepth() || 100;
     const depthScale = (height - margin.top - margin.bottom) / maxDepth;
     const profileCount = Math.max(1, profiles.profiles.length);
-    const profileWidth = (width - margin.left - margin.right - gap * (profileCount - 1)) / profileCount;
+    const available = Math.max(0, width - margin.left - margin.right);
+    // A gap wider than the available space would give negative profile widths: shrink it to fit.
+    const gap = profileCount > 1 ? Math.min(finiteNumber(options.profileGap, 0), available / (profileCount - 1)) : 0;
+    const profileWidth = (available - gap * (profileCount - 1)) / profileCount;
     const showTitle = shouldRenderTitle(options.tooltips?.mode ?? 'native');
 
     let svg = '';
@@ -309,8 +311,8 @@ function drawDepthScale(marginLeft: number, maxDepth: number, depthScale: number
         svg += `<text x="${marginLeft - 8}" y="${y + 4}" text-anchor="end" font-family="Arial" font-size="10" fill="${theme.textColor}">${d}</text>`;
     }
 
-    // Y-axis label, centred on the profile area, 45 px left of the axis
-    const titleX = marginLeft - 45;
+    // Y-axis label, centred on the profile area, 45 px left of the axis but kept inside the viewport
+    const titleX = Math.max(12, marginLeft - 45);
     const titleY = (marginTop + height - marginBottom) / 2;
     svg += `<text x="${titleX}" y="${titleY}" transform="rotate(-90 ${titleX} ${titleY})" text-anchor="middle" font-family="Arial" font-size="12" font-weight="bold" fill="${theme.textColor}">Depth (cm)</text>`;
 
