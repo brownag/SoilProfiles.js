@@ -72,7 +72,17 @@ document.getElementById('profile-container').innerHTML = svgString;
 
 In depth mode, horizons under 12 px tall get no inside label. Pass `horizonLabelLeaders: true` to label them, and names too wide for the profile (e.g. `2Btkqmb1`), with leader lines in a right-hand column.
 
-Depth mode leaves `margin: { top: 40, right: 20, bottom: 40, left: 60 }` (px) around the profiles; the depth axis sits in the left margin. Pass `margin` (any subset) to change it, e.g. `margin: { left: 70, right: 10 }`.
+Layout is adjustable in every `renderStaticSVG()` mode:
+
+```typescript
+renderStaticSVG(collection, {
+  width: 600, height: 400, format: 'svg',
+  margin: { left: 70, right: 10 },  // any subset; default { top: 40, right: 20, bottom: 40, left: 60 } (5 px in 'thumbnail')
+  profileGap: 30                    // between profiles; default 20 ('depth'), 0 ('thumbnail')
+});
+```
+
+The depth axis sits in the left margin. `renderComparisonSVG()` has its own layout options (`profileWidth`, `profileMaxWidth`) and ignores these.
 
 ### Interactive 2D Rendering (Browser Only)
 

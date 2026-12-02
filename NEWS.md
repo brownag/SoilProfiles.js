@@ -4,7 +4,10 @@
 * Horizons without a `name` no longer crash the SVG, comparison and canvas renderers.
 * Canvas hover, leave and click events now report the same `horizonId` as the SVG renderers (`<profile>_hz_<name>_<index>`, sanitised). Before, canvas sent `<profile>_hz_<name>` with no index.
 * Static depth mode uses a 60 px left margin (was 40) so the "Depth (cm)" title no longer overlaps 3-digit depth labels, and a 20 px right margin with no gap after the last profile (was 60 px of empty space). Profiles shift right and widen slightly (by 20 px divided by the number of profiles).
-* New `margin` option for `renderStaticSVG()` depth mode: `{ top, right, bottom, left }` in px, default `{ top: 40, right: 20, bottom: 40, left: 60 }`. The depth axis and its title sit in the left margin and follow it.
+* New `renderStaticSVG()` layout options:
+  * `margin`: `{ top, right, bottom, left }` in px, any subset, for every mode. Default `{ top: 40, right: 20, bottom: 40, left: 60 }`, or 5 on every side in `thumbnail` mode. The depth axis and its title sit in the left margin and follow it; the pH axis in `properties` mode sits in the bottom margin.
+  * `profileGap`: space between profiles in px for `depth` (default 20) and `thumbnail` (default 0) modes.
+  * Both are ignored by `renderComparisonSVG()`, which sizes itself from its content.
 * Static depth-mode horizon labels are vertically centred and now appear on horizons 12 px tall or more (was more than 15 px).
 * New `horizonLabelLeaders` option for `renderStaticSVG()` depth mode: horizons too thin or too narrow for their name are labelled with stacked leader lines in a right-hand column sized from the longest horizon name (at least 50 px). Stacked labels are shifted up to stay within the profile height when they fit; when they cannot, spacing is kept and the top labels may extend above the image (use a larger `height`). Right-hand annotations move past that column.
 * `parseOSDJson()` unwraps nested `HORIZONS` arrays (`[[...]]`, as in SoilKnowledgeBase JSON). Before, it returned no horizons.
