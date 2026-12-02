@@ -51,7 +51,7 @@ describe('depth-mode horizon labels', () => {
         const plain = renderStaticSVG(col(ann), opts);
         const lead = renderStaticSVG(col(ann), { ...opts, horizonLabelLeaders: true });
         expect(zoneX(plain) - profileRight(plain)).toBeCloseTo(5, 5);
-        expect(zoneX(lead) - profileRight(lead)).toBeCloseTo(55, 5);
+        expect(zoneX(lead) - profileRight(lead)).toBeCloseTo(5 + 8 * 6.5 + 12, 5); // column sized from "2Btkqmb1"
     });
 
     it('keeps stacked leader labels inside the profile height', () => {
@@ -62,5 +62,20 @@ describe('depth-mode horizon labels', () => {
         expect(ys).toHaveLength(10);
         expect(Math.max(...ys)).toBeLessThanOrEqual(200 - 40);
         ys.slice(1).forEach((y, i) => expect(y - ys[i]).toBeGreaterThanOrEqual(11 - 1e-9));
+    });
+
+    it('sizes the leader column from the longest horizon name', () => {
+        const long = 'ABCDEFGHIJKL'; // 12 chars -> estimated 78 px -> 90 px column
+        const hz = [{ top: 0, bottom: 1, name: long, color: '#888888' }, { top: 1, bottom: 100, name: 'B', color: '#888888' }];
+        const ann = [{ depth: [20, 40] as [number, number], label: 'Zone' }];
+        const svg = renderStaticSVG(new SoilProfileCollection([new SoilProfile('P', hz, undefined, {}, ann)]), {
+            width: 400, height: 620, format: 'svg', horizonLabelLeaders: true,
+            annotations: { enabled: true, position: 'right', showLegend: false }
+        });
+        const r = svg.match(/<rect x="([\d.]+)" y="[\d.]+" width="([\d.]+)"[^>]*data-horizon-id/)!;
+        const edge = Number(r[1]) + Number(r[2]);
+        const zoneX = Number(svg.match(/<rect x="([\d.]+)"[^>]*opacity="0.3"/)![1]);
+        expect(zoneX - edge).toBeCloseTo(5 + 90, 5);
+        expect(Number(textFor(svg, long)!.x) + 78).toBeLessThanOrEqual(zoneX);
     });
 });

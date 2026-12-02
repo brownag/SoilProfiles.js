@@ -9,8 +9,8 @@ import { stackLabels } from '../core/layout';
 
 const LABEL_FONT_SIZE = 10;
 const MIN_INSIDE_LABEL_HEIGHT = 12;
-// ponytail: fixed column and ~0.65 em per bold Arial glyph; measure text if labels get clipped.
-const LEADER_COLUMN_WIDTH = 50;
+// ponytail: ~0.65 em per glyph estimate (wide glyphs like W exceed it); measure text if labels get clipped.
+const MIN_LEADER_COLUMN_WIDTH = 50;
 const estimateLabelWidth = (name: string) => name.length * LABEL_FONT_SIZE * 0.65;
 
 function shouldRenderTitle(tooltipMode: string): boolean {
@@ -100,12 +100,13 @@ function renderDepthMode(profiles: SoilProfileCollection, width: number, height:
     const tooltipMode = options.tooltips?.mode ?? 'native';
 
     const leaders = options.horizonLabelLeaders === true;
-    let profileSpacing = 20;
+    // Sized from the longest name in the collection: an upper bound, since which names need leaders depends on profileWidth.
+    const leaderColumnWidth = leaders
+        ? Math.max(MIN_LEADER_COLUMN_WIDTH, ...profiles.profiles.flatMap(p => p.horizons.map(h => estimateLabelWidth(String(h.name ?? '')) + 12)))
+        : 0;
+    let profileSpacing = 20 + leaderColumnWidth;
     if (options.annotations?.enabled && options.annotations?.position === 'right') {
         profileSpacing += (options.annotations?.width || 60);
-    }
-    if (leaders) {
-        profileSpacing += LEADER_COLUMN_WIDTH;
     }
 
     const profileWidth = Math.max(20, (width - padding * 2) / Math.max(1, profiles.profiles.length) - profileSpacing);
@@ -159,7 +160,7 @@ function renderDepthMode(profiles: SoilProfileCollection, width: number, height:
 
         // Add annotations
         if (options.annotations?.enabled) {
-            svg += renderAnnotationsSVG(profile, xOffset, profileWidth, padding, depthScale, options.annotations, theme, leaders ? LEADER_COLUMN_WIDTH : 0);
+            svg += renderAnnotationsSVG(profile, xOffset, profileWidth, padding, depthScale, options.annotations, theme, leaderColumnWidth);
         }
     });
 
