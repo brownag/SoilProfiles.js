@@ -89,4 +89,18 @@ describe('depth-mode horizon labels', () => {
         const tick = svg.match(/<text x="([\d.]+)"[^>]*text-anchor="end"[^>]*>100<\/text>/)!;
         expect(Number(tick[1]) - 3 * 6).toBeGreaterThan(15 + 6);
     });
+
+    it('accepts custom margins for the profile area, grid and axis title', () => {
+        const svg = renderStaticSVG(col(), { width: 300, height: 400, format: 'svg', margin: { left: 80, right: 10, top: 50, bottom: 30 } });
+        const r = svg.match(/<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)"[^>]*data-horizon-id/)!;
+        expect(Number(r[1])).toBe(80);
+        expect(Number(r[2])).toBe(50);
+        expect(Number(r[1]) + Number(r[3])).toBeCloseTo(300 - 10, 5);
+        const last = [...svg.matchAll(/<rect x="[\d.]+" y="([\d.]+)" width="[\d.]+" height="([\d.]+)"[^>]*data-horizon-id/g)].pop()!;
+        expect(Number(last[1]) + Number(last[2])).toBeCloseTo(400 - 30, 5);
+        expect(svg).toMatch(/<line x1="80" y1="50" x2="290" y2="50"/);
+        const title = svg.match(/<text x="([\d.]+)" y="([\d.]+)" transform="rotate\(-90[^>]*>Depth \(cm\)</)!;
+        expect(Number(title[1])).toBe(80 - 45);
+        expect(Number(title[2])).toBe((50 + 400 - 30) / 2);
+    });
 });

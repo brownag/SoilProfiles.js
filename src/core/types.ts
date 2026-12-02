@@ -97,6 +97,8 @@ export interface StaticRenderOptions {
   mode?: RenderMode;
   tooltips?: RenderTooltipOptions;
   annotations?: RenderAnnotationsOptions;
+  /** Depth mode: space around the profile area in px (default { top: 40, right: 20, bottom: 40, left: 60 }). The depth axis sits in the left margin. */
+  margin?: { top?: number; right?: number; bottom?: number; left?: number };
   /** Depth mode: label horizons that are too thin or too narrow for their name with a leader in a right-hand column (default false). */
   horizonLabelLeaders?: boolean;
   onHorizonHover?: (payload: HorizonEventPayload) => void;

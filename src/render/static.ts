@@ -94,9 +94,13 @@ function renderThumbnailMode(profiles: SoilProfileCollection, width: number, hei
 }
 
 function renderDepthMode(profiles: SoilProfileCollection, width: number, height: number, theme: any, options: StaticRenderOptions): string {
-    const padding = 40;
+    const m = options.margin;
+    const top = finiteNumber(m?.top, 40);
+    const bottom = finiteNumber(m?.bottom, 40);
+    const marginLeft = finiteNumber(m?.left, 60);
+    const marginRight = finiteNumber(m?.right, 20);
     const maxDepth = profiles.getMaxDepth() || 100;
-    const depthScale = (height - padding * 2) / maxDepth;
+    const depthScale = (height - top - bottom) / maxDepth;
     const tooltipMode = options.tooltips?.mode ?? 'native';
 
     const leaders = options.horizonLabelLeaders === true;
@@ -109,10 +113,7 @@ function renderDepthMode(profiles: SoilProfileCollection, width: number, height:
         profileSpacing += (options.annotations?.width || 60);
     }
 
-    // Left margin fits the rotated axis title plus 3-digit tick labels; the right margin matches where grid lines end.
-    // Each profile reserves profileSpacing after it except the 20 px gap after the last one.
-    const marginLeft = 60;
-    const marginRight = 20;
+    // Each profile reserves profileSpacing after it, except the 20 px gap after the last one.
     const profileCount = Math.max(1, profiles.profiles.length);
     const profileWidth = Math.max(20, (width - marginLeft - marginRight + 20) / profileCount - profileSpacing);
     const showTitle = shouldRenderTitle(tooltipMode);
@@ -120,18 +121,18 @@ function renderDepthMode(profiles: SoilProfileCollection, width: number, height:
     let svg = '';
 
     // Draw depth scale
-    svg += drawDepthScale(marginLeft, maxDepth, depthScale, width, height, theme);
+    svg += drawDepthScale(marginLeft, maxDepth, depthScale, width, height, theme, top, marginRight, bottom);
 
     profiles.profiles.forEach((profile, i) => {
         const xOffset = marginLeft + (i * (profileWidth + profileSpacing));
 
         // Profile ID text
-        svg += `<text x="${xOffset + profileWidth / 2}" y="${padding - 10}" font-family="Arial" font-size="12" font-weight="bold" text-anchor="middle" fill="${theme.textColor}">${escapeSvgText(profile.id)}</text>`;
+        svg += `<text x="${xOffset + profileWidth / 2}" y="${top - 10}" font-family="Arial" font-size="12" font-weight="bold" text-anchor="middle" fill="${theme.textColor}">${escapeSvgText(profile.id)}</text>`;
 
         const leaderLabels: Array<{ name: string; y: number }> = [];
 
         profile.horizons.forEach((horizon, hIdx) => {
-            const hTop = padding + (horizon.top * depthScale);
+            const hTop = top + (horizon.top * depthScale);
             const hHeight = (horizon.bottom - horizon.top) * depthScale;
             const horizonId = generateHorizonId(profile.id, horizon.name, hIdx);
 
@@ -156,7 +157,7 @@ function renderDepthMode(profiles: SoilProfileCollection, width: number, height:
             }
         });
 
-        const stackedY = stackLabels(leaderLabels.map(l => l.y), LABEL_FONT_SIZE + 1, height - padding);
+        const stackedY = stackLabels(leaderLabels.map(l => l.y), LABEL_FONT_SIZE + 1, height - bottom);
         leaderLabels.forEach((l, j) => {
             const edge = xOffset + profileWidth;
             svg += `<line class="horizon-leader" x1="${edge}" y1="${l.y}" x2="${edge + 8}" y2="${stackedY[j]}" stroke="${theme.dimColor}" stroke-width="0.5" />`;
@@ -165,7 +166,7 @@ function renderDepthMode(profiles: SoilProfileCollection, width: number, height:
 
         // Add annotations
         if (options.annotations?.enabled) {
-            svg += renderAnnotationsSVG(profile, xOffset, profileWidth, padding, depthScale, options.annotations, theme, leaderColumnWidth);
+            svg += renderAnnotationsSVG(profile, xOffset, profileWidth, top, depthScale, options.annotations, theme, leaderColumnWidth);
         }
     });
 
@@ -284,15 +285,14 @@ function renderPropertyMode(profiles: SoilProfileCollection, width: number, heig
     return svg;
 }
 
-function drawDepthScale(marginLeft: number, maxDepth: number, depthScale: number, width: number, height: number, theme: any): string {
+function drawDepthScale(marginLeft: number, maxDepth: number, depthScale: number, width: number, height: number, theme: any, marginTop = 40, marginRight = 20, marginBottom = 40): string {
     let svg = '';
-    const marginTop = 40;
 
     for (let d = 0; d <= maxDepth; d += 20) {
         const y = marginTop + d * depthScale;
         
         // Grid line
-        svg += `<line x1="${marginLeft}" y1="${y}" x2="${width - 20}" y2="${y}" stroke="${theme.gridColor}" stroke-width="0.5" opacity="0.3" />`;
+        svg += `<line x1="${marginLeft}" y1="${y}" x2="${width - marginRight}" y2="${y}" stroke="${theme.gridColor}" stroke-width="0.5" opacity="0.3" />`;
         
         // Tick
         svg += `<line x1="${marginLeft - 5}" y1="${y}" x2="${marginLeft}" y2="${y}" stroke="${theme.textColor}" stroke-width="1" />`;
@@ -301,8 +301,10 @@ function drawDepthScale(marginLeft: number, maxDepth: number, depthScale: number
         svg += `<text x="${marginLeft - 8}" y="${y + 4}" text-anchor="end" font-family="Arial" font-size="10" fill="${theme.textColor}">${d}</text>`;
     }
 
-    // Y-axis label
-    svg += `<text x="15" y="${height / 2}" transform="rotate(-90 15 ${height / 2})" text-anchor="middle" font-family="Arial" font-size="12" font-weight="bold" fill="${theme.textColor}">Depth (cm)</text>`;
+    // Y-axis label, centred on the profile area, 45 px left of the axis
+    const titleX = marginLeft - 45;
+    const titleY = (marginTop + height - marginBottom) / 2;
+    svg += `<text x="${titleX}" y="${titleY}" transform="rotate(-90 ${titleX} ${titleY})" text-anchor="middle" font-family="Arial" font-size="12" font-weight="bold" fill="${theme.textColor}">Depth (cm)</text>`;
 
     return svg;
 }
