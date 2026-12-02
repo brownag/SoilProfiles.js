@@ -70,6 +70,8 @@ const svgString = renderStaticSVG(collection, {
 document.getElementById('profile-container').innerHTML = svgString;
 ```
 
+In depth mode, horizons under 12 px tall get no inside label. Pass `horizonLabelLeaders: true` to label them, and names too wide for the profile (e.g. `2Btkqmb1`), with leader lines in a right-hand column.
+
 ### Interactive 2D Rendering (Browser Only)
 
 ```typescript

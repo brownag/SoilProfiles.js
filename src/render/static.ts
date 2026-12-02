@@ -8,6 +8,13 @@ import { isDarkMode, THEMES, getTextColorForBackground, resolveHorizonColor } fr
 import { munsellToHex } from '../core/munsell';
 import { renderAnnotationsSVG, renderAnnotationLegendSVG } from './annotations';
 import { attachHorizonEventListeners, hasHorizonEventHandlers } from './events';
+import { stackLabels } from '../core/layout';
+
+const LABEL_FONT_SIZE = 10;
+const MIN_INSIDE_LABEL_HEIGHT = 12;
+// ponytail: fixed column and ~0.65 em per bold Arial glyph; measure text if labels get clipped.
+const LEADER_COLUMN_WIDTH = 50;
+const estimateLabelWidth = (name: string) => name.length * LABEL_FONT_SIZE * 0.65;
 
 function shouldRenderTitle(tooltipMode: string): boolean {
   return tooltipMode === 'native' || tooltipMode === undefined;
@@ -101,9 +108,13 @@ function renderDepthMode(profiles: SoilProfileCollection, width: number, height:
     const depthScale = (height - padding * 2) / maxDepth;
     const tooltipMode = options.tooltips?.mode ?? 'native';
 
+    const leaders = options.horizonLabelLeaders === true;
     let profileSpacing = 20;
     if (options.annotations?.enabled && options.annotations?.position === 'right') {
         profileSpacing += (options.annotations?.width || 60);
+    }
+    if (leaders) {
+        profileSpacing += LEADER_COLUMN_WIDTH;
     }
 
     const profileWidth = Math.max(20, (width - padding * 2) / Math.max(1, profiles.profiles.length) - profileSpacing);
@@ -119,6 +130,8 @@ function renderDepthMode(profiles: SoilProfileCollection, width: number, height:
 
         // Profile ID text
         svg += `<text x="${xOffset + profileWidth / 2}" y="${padding - 10}" font-family="Arial" font-size="12" font-weight="bold" text-anchor="middle" fill="${theme.textColor}">${escapeSvgText(profile.id)}</text>`;
+
+        const leaderLabels: Array<{ name: string; y: number }> = [];
 
         profile.horizons.forEach((horizon, hIdx) => {
             const hTop = padding + (horizon.top * depthScale);
@@ -145,14 +158,25 @@ function renderDepthMode(profiles: SoilProfileCollection, width: number, height:
             }
             svg += `</rect>`;
 
-            if (hHeight > 15) {
-                svg += `<text x="${xOffset + 5}" y="${hTop + 12}" font-family="Arial" font-size="10" font-weight="bold" fill="${textColor}">${escapeSvgText(horizon.name)}</text>`;
+            const name = String(horizon.name ?? '');
+            const fits = hHeight >= MIN_INSIDE_LABEL_HEIGHT && estimateLabelWidth(name) <= profileWidth - 10;
+            if (fits || (!leaders && hHeight >= MIN_INSIDE_LABEL_HEIGHT)) {
+                svg += `<text x="${xOffset + 5}" y="${hTop + hHeight / 2}" font-family="Arial" font-size="${LABEL_FONT_SIZE}" font-weight="bold" fill="${textColor}" dominant-baseline="middle">${escapeSvgText(name)}</text>`;
+            } else if (leaders && name) {
+                leaderLabels.push({ name, y: hTop + hHeight / 2 });
             }
+        });
+
+        const stackedY = stackLabels(leaderLabels.map(l => l.y), LABEL_FONT_SIZE + 1);
+        leaderLabels.forEach((l, j) => {
+            const edge = xOffset + profileWidth;
+            svg += `<line class="horizon-leader" x1="${edge}" y1="${l.y}" x2="${edge + 8}" y2="${stackedY[j]}" stroke="${theme.dimColor}" stroke-width="0.5" />`;
+            svg += `<text x="${edge + 10}" y="${stackedY[j]}" font-family="Arial" font-size="${LABEL_FONT_SIZE}" fill="${theme.textColor}" dominant-baseline="middle">${escapeSvgText(l.name)}</text>`;
         });
 
         // Add annotations
         if (options.annotations?.enabled) {
-            svg += renderAnnotationsSVG(profile, xOffset, profileWidth, padding, depthScale, options.annotations, theme);
+            svg += renderAnnotationsSVG(profile, xOffset, profileWidth, padding, depthScale, options.annotations, theme, leaders ? LEADER_COLUMN_WIDTH : 0);
         }
     });
 

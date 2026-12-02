@@ -1,0 +1,56 @@
+import { SoilProfile } from '../src/core/SoilProfile';
+import { SoilProfileCollection } from '../src/core/SoilProfileCollection';
+import { renderStaticSVG } from '../src/render/static';
+
+// height 620, padding 40, max depth 100 -> 5.4 px/cm. O = 10.8 px (thin), A = 16.2 px.
+const horizons = [
+    { top: 0, bottom: 2, name: 'O', color: '#332211' },
+    { top: 2, bottom: 5, name: 'A', color: '#443322' },
+    { top: 5, bottom: 100, name: '2Btkqmb1', color: '#aa7744' }
+];
+
+function textFor(svg: string, label: string): Record<string, string> | undefined {
+    const m = svg.match(new RegExp(`<text([^>]*)>${label}</text>`));
+    if (!m) return undefined;
+    return Object.fromEntries([...m[1].matchAll(/([\w-]+)="([^"]*)"/g)].map(a => [a[1], a[2]]));
+}
+
+describe('depth-mode horizon labels', () => {
+    const col = (annotations: any[] = []) =>
+        new SoilProfileCollection([new SoilProfile('P', horizons, undefined, {}, annotations)]);
+
+    it('centres inside labels vertically and labels horizons down to 12 px', () => {
+        const svg = renderStaticSVG(col(), { width: 400, height: 620, format: 'svg' });
+        const a = textFor(svg, 'A')!;
+        expect(a['dominant-baseline']).toBe('middle');
+        expect(Number(a.y)).toBeCloseTo(40 + 3.5 * 5.4, 5);
+        expect(textFor(svg, 'O')).toBeUndefined();
+        expect(svg).not.toContain('horizon-leader');
+    });
+
+    it('routes thin horizons and wide names to leader labels when opted in', () => {
+        const svg = renderStaticSVG(col(), { width: 140, height: 620, format: 'svg', horizonLabelLeaders: true });
+        expect(svg.match(/class="horizon-leader"/g)).toHaveLength(2);
+        const edge = 40 + 20; // padding + profileWidth (clamped to 20)
+        expect(Number(textFor(svg, 'O')!.x)).toBeGreaterThan(edge);
+        expect(Number(textFor(svg, '2Btkqmb1')!.x)).toBeGreaterThan(edge);
+        expect(Number(textFor(svg, 'A')!.x)).toBeLessThan(edge);
+        const oy = Number(textFor(svg, 'O')!.y);
+        const ay = Number(textFor(svg, '2Btkqmb1')!.y);
+        expect(Math.abs(ay - oy)).toBeGreaterThanOrEqual(11);
+    });
+
+    it('moves right-hand annotations past the leader column', () => {
+        const opts = { width: 800, height: 620, format: 'svg' as const, annotations: { enabled: true, position: 'right' as const, showLegend: false } };
+        const ann = [{ depth: [20, 40] as [number, number], label: 'Zone' }];
+        const zoneX = (svg: string) => Number(svg.match(/<rect x="([\d.]+)"[^>]*opacity="0.3"/)![1]);
+        const profileRight = (svg: string) => {
+            const r = svg.match(/<rect x="([\d.]+)" y="[\d.]+" width="([\d.]+)"[^>]*data-horizon-id/)!;
+            return Number(r[1]) + Number(r[2]);
+        };
+        const plain = renderStaticSVG(col(ann), opts);
+        const lead = renderStaticSVG(col(ann), { ...opts, horizonLabelLeaders: true });
+        expect(zoneX(plain) - profileRight(plain)).toBeCloseTo(5, 5);
+        expect(zoneX(lead) - profileRight(lead)).toBeCloseTo(55, 5);
+    });
+});

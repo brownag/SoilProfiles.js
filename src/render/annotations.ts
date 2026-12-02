@@ -10,7 +10,8 @@ export function renderAnnotationsSVG(
     padding: number,
     depthScale: number,
     options: RenderAnnotationsOptions,
-    theme: any
+    theme: any,
+    columnOffset = 0
 ): string {
     if (!options.enabled || !profile.depthAnnotations || profile.depthAnnotations.length === 0) {
         return '';
@@ -42,7 +43,7 @@ export function renderAnnotationsSVG(
         const color = ann.color || (theme.isDark ? '#aaa' : '#666');
         const opacity = ann.opacity ?? 0.3;
 
-        const x = isOverlay ? xOffset : xOffset + profileWidth + 5;
+        const x = isOverlay ? xOffset : xOffset + profileWidth + 5 + columnOffset;
         const width = isOverlay ? profileWidth : annotationWidth;
 
         if (ann.leader && !isOverlay) {
@@ -51,7 +52,7 @@ export function renderAnnotationsSVG(
             // Leaders are only supported with position 'right'; in 'overlay' they render as plain annotations.
             const labelY = leaderLabelY.get(index) ?? yTop;
             const midY = (yTop + yBottom) / 2;
-            const columnX = xOffset + profileWidth + 5;
+            const columnX = xOffset + profileWidth + 5 + columnOffset;
             svg += `<line class="annotation-leader" x1="${xOffset + profileWidth}" y1="${midY}" x2="${columnX - 2}" y2="${labelY}" stroke="${color}" stroke-width="1" />`;
             svg += `<text x="${columnX + 2}" y="${labelY}" font-family="Arial" font-size="${fontSize}" fill="${theme.textColor}" dominant-baseline="middle">${escapeSvgText(ann.label)}</text>`;
             return;

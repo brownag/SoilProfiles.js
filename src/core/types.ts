@@ -97,6 +97,8 @@ export interface StaticRenderOptions {
   mode?: RenderMode;
   tooltips?: RenderTooltipOptions;
   annotations?: RenderAnnotationsOptions;
+  /** Depth mode: label horizons that are too thin or too narrow for their name with a leader in a right-hand column (default false). */
+  horizonLabelLeaders?: boolean;
   onHorizonHover?: (payload: HorizonEventPayload) => void;
   onHorizonLeave?: (payload: HorizonEventPayload) => void;
   onHorizonClick?: (payload: HorizonEventPayload) => void;
