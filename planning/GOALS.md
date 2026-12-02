@@ -1,24 +1,23 @@
 # Project Goals (`planning/GOALS.md`)
 
-Last Updated: 2026-12-01 (after G15–G18)
+Last Updated: 2026-12-01 (after G14–G18)
 Source State: full codebase review on `main` @ `e8cbef9` (STATE_4.md closed; G1–G7 shipped in PR #32)
 
 ## Circled Goal (Active)
 
-- **[G14]** `parseOSDJson` unwraps nested `HORIZONS` arrays (`[[...]]` from SKB JSON), with unit tests. Today it returns 0 horizons.
-  - Why now: highest remaining user-visible defect; unblocks G24 (downstream bundle sync).
-  - Exit criteria: a parser test with `HORIZONS: [[...]]` returns the inner horizons; `make check` green.
-  - First action: add the failing test to `tests/parsers.test.ts`.
+- **[G19]** One shared `svgToDataURL` helper that is UTF-8 safe replaces the copies in `src/render/static.ts` and `src/render/comparison.ts`. In the browser path, `btoa` throws on non-Latin1 text (`'土'`).
+  - Why now: crash on valid input in browsers; small, no decision needed. G20 is higher impact but waits on a user decision.
+  - Exit criteria: a test with `Buffer` unavailable and a non-Latin1 name returns a decodable data URL from both renderers; `make check` green.
+  - First action: add the failing test to `tests/render.test.ts`.
 
 ## Sequenced Goals (Dependency DAG)
 
 - **[G24]** see Blocked / External Watch.
-  - Depends on: G14 and a release
+  - Depends on: a release that includes G14
 
 ## Independent Backlog
 
-- **[G19]** One shared `svgToDataURL` helper that is UTF-8 safe replaces the copies at `static.ts:300` and `comparison.ts:152`. In the browser path, `btoa` throws on non-Latin1 text (`'土'`).
-- **[G20]** Static depth and thumbnail modes colour horizons by Munsell, then `color`, matching comparison. Today any horizon with `clay` gets a texture colour even in depth mode (`static.ts:71,131`).
+- **[G20]** Static depth and thumbnail modes colour horizons by Munsell, then `color`, matching comparison. Today any horizon with `clay` gets a texture colour even in depth mode (depth and thumbnail loops in `static.ts`).
   - Decision needed: is the texture override intended? This changes output.
 - **[G21]** `getTextColorForBackground` handles named and `rgb()` colours. Today it returns white for both.
 - **[G22]** `TODO.md` is removed. It still tracks the v0.2.0 release.
@@ -49,6 +48,7 @@ Source State: full codebase review on `main` @ `e8cbef9` (STATE_4.md closed; G1�
 
 ## Completed
 
+- **[G14]** `parseOSDJson` unwraps nested `HORIZONS` arrays.
 - **[G17]** Renderers handle nameless horizons; canvas uses `generateHorizonId` (`7167cd7`).
 - **[G18]** `stackLabels` keeps spacing for unsorted input.
 - **[G15]**, **[G16]** Centred depth-mode labels from 12 px; opt-in `horizonLabelLeaders` routes thin horizons and wide names to stacked leaders. Long names render inside as before unless leaders are on.
