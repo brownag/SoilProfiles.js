@@ -1,3 +1,7 @@
+import { Horizon, RenderMode } from '../core/types';
+import { getPhColor } from '../core/phScale';
+import { getTextureColor, classifyTextureUSDA } from '../core/texture';
+import { munsellToHex } from '../core/munsell';
 const SVG_TEXT_ESCAPE: Record<string, string> = {
   '&': '&amp;',
   '<': '&lt;',
@@ -102,4 +106,15 @@ export function svgToDataURL(svg: string): string {
   let binary = '';
   for (const byte of new TextEncoder().encode(svg)) binary += String.fromCharCode(byte);
   return 'data:image/svg+xml;base64,' + btoa(binary);
+}
+
+/**
+ * Horizon fill colour, chosen only by the render mode the caller asked for:
+ * 'properties' -> pH colour, 'texture' -> USDA texture colour, otherwise Munsell then `horizon.color`.
+ * The data present never switches the mode (e.g. `clay` does not imply texture colours).
+ */
+export function horizonColorForMode(horizon: Horizon, mode: RenderMode = 'depth'): string {
+  if (mode === 'properties' && horizon.ph !== undefined) return getPhColor(horizon.ph);
+  if (mode === 'texture' && horizon.clay !== undefined) return getTextureColor(classifyTextureUSDA(horizon));
+  return munsellToHex(horizon.munsellHue, horizon.munsellValue, horizon.munsellChroma) ?? sanitizeColor(horizon.color);
 }

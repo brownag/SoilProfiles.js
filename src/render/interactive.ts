@@ -1,11 +1,9 @@
 import { SoilProfileCollection } from '../core/SoilProfileCollection';
 import { SoilProfile } from '../core/SoilProfile';
 import { InteractiveRenderOptions, TooltipLine, RenderAnnotationsOptions } from '../core/types';
-import { sanitizeColor, setTooltipContent, generateHorizonId } from './safety';
-import { classifyTextureUSDA, textureCodeToName, getTextureColor } from '../core/texture';
-import { getPhColor } from '../core/phScale';
-import { isDarkMode, THEMES, getTextColorForBackground, resolveHorizonColor } from '../core/colors';
-import { munsellToHex } from '../core/munsell';
+import { setTooltipContent, generateHorizonId, horizonColorForMode } from './safety';
+import { classifyTextureUSDA, textureCodeToName } from '../core/texture';
+import { isDarkMode, THEMES, getTextColorForBackground } from '../core/colors';
 
 export function renderInteractive2D(container: HTMLElement, profiles: SoilProfileCollection, options: InteractiveRenderOptions): void {
   const width = container.clientWidth || 800;
@@ -109,17 +107,7 @@ export function renderInteractive2D(container: HTMLElement, profiles: SoilProfil
       const yOffset = currentPadding + (horizon.top * depthScale);
       const hHeight = (horizon.bottom - horizon.top) * depthScale;
 
-      let color = sanitizeColor(horizon.color);
-
-      if (mode === 'properties' && horizon.ph !== undefined) {
-        color = getPhColor(horizon.ph);
-      } else if (horizon.clay !== undefined && mode !== 'thumbnail') {
-        const textureClass = classifyTextureUSDA(horizon);
-        color = getTextureColor(textureClass);
-      } else if ((mode === 'depth' || mode === 'thumbnail') && horizon.clay === undefined) {
-        const munsellColor = munsellToHex(horizon.munsellHue, horizon.munsellValue, horizon.munsellChroma);
-        color = resolveHorizonColor(munsellColor, color);
-      }
+      const color = horizonColorForMode(horizon, mode);
 
       ctx.fillStyle = color;
       ctx.fillRect(xOffset, yOffset, profileWidth, hHeight);

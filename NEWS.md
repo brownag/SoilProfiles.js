@@ -1,5 +1,6 @@
 # SoilProfiles.js (development version)
 
+* **Output change:** horizon colour now depends only on the render `mode` you pass, never on which fields the data has. In `depth` and `thumbnail` mode, `renderStaticSVG()`, `renderInteractive2D()` and `renderInteractive3D()` use the Munsell colour, then `color`, even when `clay` is present. Before, any horizon with `clay` was silently drawn in its texture-class colour. Pass `mode: 'texture'` for texture colours. `renderComparisonSVG()` already behaved this way.
 * Horizons without a `name` no longer crash the SVG, comparison and canvas renderers.
 * Canvas hover, leave and click events now report the same `horizonId` as the SVG renderers (`<profile>_hz_<name>_<index>`, sanitised). Before, canvas sent `<profile>_hz_<name>` with no index.
 * Static depth-mode horizon labels are vertically centred and now appear on horizons 12 px tall or more (was more than 15 px).

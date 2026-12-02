@@ -1,11 +1,8 @@
 import { SoilProfileCollection } from '../core/SoilProfileCollection';
 import { ComparisonRenderOptions } from '../core/types';
-import { isDarkMode, THEMES, getTextColorForBackground, resolveHorizonColor } from '../core/colors';
-import { classifyTextureUSDA, getTextureColor } from '../core/texture';
-import { getPhColor } from '../core/phScale';
+import { isDarkMode, THEMES, getTextColorForBackground } from '../core/colors';
 import { stackLabels } from '../core/layout';
-import { escapeSvgText, escapeSvgAttribute, sanitizeColor, generateHorizonId, serializeHorizonData, getSafeProfileId, svgToDataURL } from './safety';
-import { munsellToHex } from '../core/munsell';
+import { escapeSvgText, escapeSvgAttribute, generateHorizonId, serializeHorizonData, getSafeProfileId, svgToDataURL, horizonColorForMode } from './safety';
 import { renderAnnotationsSVG, renderAnnotationLegendSVG } from './annotations';
 import { attachHorizonEventListeners, hasHorizonEventHandlers } from './events';
 import { renderTextureLegendSVG, renderPhLegendSVG, getThematicLegendMetadata } from './thematicLegends';
@@ -82,15 +79,7 @@ export function renderComparisonSVG(profiles: SoilProfileCollection, options: Co
             const horizonData = escapeSvgAttribute(serializeHorizonData(hz));
             const profileIdAttr = escapeSvgAttribute(getSafeProfileId(profile.id));
 
-            let color = sanitizeColor(hz.color);
-            if (mode === 'properties' && hz.ph !== undefined) {
-                color = getPhColor(hz.ph);
-            } else if (mode === 'texture' && hz.clay !== undefined) {
-                color = getTextureColor(classifyTextureUSDA(hz));
-            } else {
-                const munsellColor = munsellToHex(hz.munsellHue, hz.munsellValue, hz.munsellChroma);
-                color = resolveHorizonColor(munsellColor, color);
-            }
+            const color = horizonColorForMode(hz, mode);
 
             svg += `<rect x="${profileX}" y="${y1}" width="${profileWidth}" height="${Math.max(hHeight, 1)}" fill="${color}" stroke="#333" stroke-width="0.5" data-profile-id="${profileIdAttr}" data-horizon-id="${horizonId}" data-horizon-properties="${horizonData}">`;
             if (showTitle) {
@@ -228,15 +217,7 @@ export function renderComparisonHTML(profiles: SoilProfileCollection, options: C
             const horizonData = escapeSvgAttribute(serializeHorizonData(hz));
             const profileIdAttr = escapeSvgAttribute(getSafeProfileId(profile.id));
 
-            let color = sanitizeColor(hz.color);
-            if (mode === 'properties' && hz.ph !== undefined) {
-                color = getPhColor(hz.ph);
-            } else if (mode === 'texture' && hz.clay !== undefined) {
-                color = getTextureColor(classifyTextureUSDA(hz));
-            } else {
-                const munsellColor = munsellToHex(hz.munsellHue, hz.munsellValue, hz.munsellChroma);
-                color = resolveHorizonColor(munsellColor, color);
-            }
+            const color = horizonColorForMode(hz, mode);
 
             html += `<rect x="${profileX}" y="${y1}" width="${profileWidth}" height="${Math.max(hHeight, 1)}" fill="${color}" stroke="#333" stroke-width="0.5" data-profile-id="${profileIdAttr}" data-horizon-id="${horizonId}" data-horizon-properties="${horizonData}">`;
             if (showTitle) {

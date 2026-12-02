@@ -2,6 +2,8 @@ import { SoilProfile } from '../src/core/SoilProfile';
 import { SoilProfileCollection } from '../src/core/SoilProfileCollection';
 import { renderStaticSVG, renderStaticToDataURL } from '../src/render/static';
 import { renderInteractive2D } from '../src/render/interactive';
+import { munsellToHex } from '../src/core/munsell';
+import { getTextureColor, classifyTextureUSDA } from '../src/core/texture';
 import { renderComparison, renderComparisonSVG, renderComparisonToDataURL } from '../src/render/comparison';
 
 describe('Rendering', () => {
@@ -27,8 +29,9 @@ describe('Rendering', () => {
             new SoilProfile('p1', [{ name: 'A', top: 0, bottom: 50, color: 'red', clay: 15, sand: 60, ph: 6.0 }])
         ]);
         const svgDepth = renderStaticSVG(colExtended, { width: 400, height: 400, format: 'svg', mode: 'depth' });
-        // Depth mode with clay will use texture color
-        expect(svgDepth).toContain('fill="#c0dce8"'); 
+        // Depth mode uses horizon colour even when clay is present; texture colours need mode: 'texture'
+        expect(svgDepth).toContain('fill="red"');
+        expect(svgDepth).not.toContain('fill="#c0dce8"');
 
         const svgTexture = renderStaticSVG(colExtended, { width: 400, height: 400, format: 'svg', mode: 'texture' });
         expect(svgTexture).toContain('Clay %');
@@ -157,28 +160,11 @@ describe('Rendering', () => {
         expect(svg).toContain('A');
     });
 
-    it('respects color priority: texture > munsell > fallback', () => {
-        // Horizon with both clay (texture) and Munsell data - should use texture
-        const mixedProfile = new SoilProfileCollection([
-            new SoilProfile('mixed-p1', [{
-                top: 0,
-                bottom: 50,
-                name: 'A',
-                color: '#cccccc',
-                clay: 30,
-                sand: 30,
-                silt: 40,
-                munsellHue: '10YR',
-                munsellValue: 5,
-                munsellChroma: 4
-            }])
-        ]);
-
-        const svg = renderStaticSVG(mixedProfile, { width: 400, height: 400, format: 'svg', mode: 'depth' });
-        // Should use texture color (not fallback), verified by not containing the exact fallback color in fill attributes
-        expect(svg).toContain('<rect x="40" y="40" width="300" height="320" fill="');
-        // Should not be the fallback color for this texture composition
-        expect(svg).not.toContain('fill="#cccccc"'); // fallback color should not be used
+    it.each(['depth', 'thumbnail'] as const)('%s mode uses Munsell even when clay is present', mode => {
+        const mixed = { top: 0, bottom: 50, name: 'A', color: '#cccccc', clay: 30, sand: 30, silt: 40, munsellHue: '10YR', munsellValue: 5, munsellChroma: 4 };
+        const svg = renderStaticSVG(new SoilProfileCollection([new SoilProfile('mixed-p1', [mixed])]), { width: 400, height: 400, format: 'svg', mode });
+        expect(svg).toContain(`fill="${munsellToHex('10YR', 5, 4)}"`);
+        expect(svg).not.toContain(`fill="${getTextureColor(classifyTextureUSDA(mixed))}"`);
     });
 
     it('falls back to horizon.color when Munsell data is missing', () => {

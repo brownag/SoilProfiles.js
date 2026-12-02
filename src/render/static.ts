@@ -1,11 +1,8 @@
 import { SoilProfileCollection } from '../core/SoilProfileCollection';
-import { SoilProfile } from '../core/SoilProfile';
-import { StaticRenderOptions, Horizon, RenderMode, RenderAnnotationsOptions } from '../core/types';
-import { escapeSvgAttribute, escapeSvgText, finiteNumber, sanitizeColor, generateHorizonId, serializeHorizonData, getSafeProfileId, svgToDataURL } from './safety';
-import { classifyTextureUSDA, getTextureColor } from '../core/texture';
+import { StaticRenderOptions } from '../core/types';
+import { escapeSvgAttribute, escapeSvgText, finiteNumber, generateHorizonId, serializeHorizonData, getSafeProfileId, svgToDataURL, horizonColorForMode } from './safety';
 import { getPhColor, clampPh } from '../core/phScale';
-import { isDarkMode, THEMES, getTextColorForBackground, resolveHorizonColor } from '../core/colors';
-import { munsellToHex } from '../core/munsell';
+import { isDarkMode, THEMES, getTextColorForBackground } from '../core/colors';
 import { renderAnnotationsSVG, renderAnnotationLegendSVG } from './annotations';
 import { attachHorizonEventListeners, hasHorizonEventHandlers } from './events';
 import { stackLabels } from '../core/layout';
@@ -74,13 +71,7 @@ function renderThumbnailMode(profiles: SoilProfileCollection, width: number, hei
             const hHeight = (horizon.bottom - horizon.top) * depthScale;
             const horizonId = generateHorizonId(profile.id, horizon.name, hIdx);
 
-            let color = sanitizeColor(horizon.color);
-            if (horizon.clay !== undefined) {
-                color = getTextureColor(classifyTextureUSDA(horizon));
-            } else {
-                const munsellColor = munsellToHex(horizon.munsellHue, horizon.munsellValue, horizon.munsellChroma);
-                color = resolveHorizonColor(munsellColor, color);
-            }
+            const color = horizonColorForMode(horizon, 'depth');
             const textColor = getTextColorForBackground(color);
 
             const horizonData = escapeSvgAttribute(serializeHorizonData(horizon));
@@ -138,15 +129,7 @@ function renderDepthMode(profiles: SoilProfileCollection, width: number, height:
             const hHeight = (horizon.bottom - horizon.top) * depthScale;
             const horizonId = generateHorizonId(profile.id, horizon.name, hIdx);
 
-            // Determine color: texture > munsell > fallback
-            let color = sanitizeColor(horizon.color);
-            if (horizon.clay !== undefined) {
-                const textureClass = classifyTextureUSDA(horizon);
-                color = getTextureColor(textureClass);
-            } else {
-                const munsellColor = munsellToHex(horizon.munsellHue, horizon.munsellValue, horizon.munsellChroma);
-                color = resolveHorizonColor(munsellColor, color);
-            }
+            const color = horizonColorForMode(horizon, 'depth');
 
             const textColor = getTextColorForBackground(color);
             const horizonData = escapeSvgAttribute(serializeHorizonData(horizon));
