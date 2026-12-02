@@ -1,13 +1,14 @@
 # Project Goals (`planning/GOALS.md`)
 
-Last Updated: 2026-12-01 (after G14â€“G19)
+Last Updated: 2026-12-01 (after G14â€“G20)
 Source State: full codebase review on `main` @ `e8cbef9` (STATE_4.md closed; G1â€“G7 shipped in PR #32)
 
 ## Circled Goal (Active)
 
-- **[G20]** Static depth and thumbnail modes colour horizons by Munsell, then `color`, matching comparison. Today any horizon with `clay` gets a texture colour even in depth mode (depth and thumbnail loops in `static.ts`).
-  - Why now: largest remaining output inconsistency between renderers; changes default output, so it should land before the next release.
-  - Blocked on: user decision on whether the texture override is intended.
+- **[G21]** `getTextColorForBackground` handles named and `rgb()` colours. Today it returns white for both, so a horizon with `color: 'yellow'` gets an unreadable white label.
+  - Why now: last correctness item in the backlog; small and self-contained.
+  - Exit criteria: unit tests for `'yellow'`, `'rgb(255,255,0)'` and `'#ffff00'` return the dark text colour; `make check` green.
+  - First action: add the failing test.
 
 ## Sequenced Goals (Dependency DAG)
 
@@ -16,7 +17,6 @@ Source State: full codebase review on `main` @ `e8cbef9` (STATE_4.md closed; G1â
 
 ## Independent Backlog
 
-- **[G21]** `getTextColorForBackground` handles named and `rgb()` colours. Today it returns white for both.
 - **[G22]** `TODO.md` is removed. It still tracks the v0.2.0 release.
 
 ## Deferred
@@ -45,6 +45,7 @@ Source State: full codebase review on `main` @ `e8cbef9` (STATE_4.md closed; G1â
 
 ## Completed
 
+- **[G20]** Horizon colour depends only on the render mode (shared `horizonColorForMode` in `src/render/safety.ts`, used by static, comparison, canvas and 3D). User decision 2026-12-01: renderers make no assumptions from the data fields present.
 - **[G19]** Shared UTF-8-safe `svgToDataURL` in `src/render/safety.ts`.
 - **[G14]** `parseOSDJson` unwraps nested `HORIZONS` arrays.
 - **[G17]** Renderers handle nameless horizons; canvas uses `generateHorizonId` (`7167cd7`).
