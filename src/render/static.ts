@@ -1,13 +1,30 @@
 import { SoilProfileCollection } from '../core/SoilProfileCollection';
-import { SoilProfile } from '../core/SoilProfile';
-import { StaticRenderOptions, Horizon, RenderMode, RenderAnnotationsOptions } from '../core/types';
-import { escapeSvgAttribute, escapeSvgText, finiteNumber, sanitizeColor, generateHorizonId, serializeHorizonData, getSafeProfileId } from './safety';
-import { classifyTextureUSDA, getTextureColor } from '../core/texture';
+import { StaticRenderOptions } from '../core/types';
+import { escapeSvgAttribute, escapeSvgText, finiteNumber, generateHorizonId, serializeHorizonData, getSafeProfileId, svgToDataURL, horizonColorForMode } from './safety';
 import { getPhColor, clampPh } from '../core/phScale';
-import { isDarkMode, THEMES, getTextColorForBackground, resolveHorizonColor } from '../core/colors';
-import { munsellToHex } from '../core/munsell';
+import { isDarkMode, THEMES, getTextColorForBackground } from '../core/colors';
 import { renderAnnotationsSVG, renderAnnotationLegendSVG } from './annotations';
 import { attachHorizonEventListeners, hasHorizonEventHandlers } from './events';
+import { stackLabels } from '../core/layout';
+
+const LABEL_FONT_SIZE = 10;
+const MIN_INSIDE_LABEL_HEIGHT = 12;
+// ponytail: ~0.65 em per glyph estimate (wide glyphs like W exceed it); measure text if labels get clipped.
+const MIN_LEADER_COLUMN_WIDTH = 50;
+const estimateLabelWidth = (name: string) => name.length * LABEL_FONT_SIZE * 0.65;
+
+const DEFAULT_MARGIN = { top: 40, right: 20, bottom: 40, left: 60 };
+const THUMBNAIL_MARGIN = { top: 5, right: 5, bottom: 5, left: 5 };
+
+function resolveMargin(options: StaticRenderOptions, defaults: typeof DEFAULT_MARGIN) {
+    const m = options.margin;
+    return {
+        top: finiteNumber(m?.top, defaults.top),
+        right: finiteNumber(m?.right, defaults.right),
+        bottom: finiteNumber(m?.bottom, defaults.bottom),
+        left: finiteNumber(m?.left, defaults.left)
+    };
+}
 
 function shouldRenderTitle(tooltipMode: string): boolean {
   return tooltipMode === 'native' || tooltipMode === undefined;
@@ -34,11 +51,11 @@ export function renderStaticSVG(profiles: SoilProfileCollection, options: Static
     if (mode === 'depth') {
         svg += renderDepthMode(profiles, width, height, theme, options);
     } else if (mode === 'texture') {
-        svg += renderTextureMode(profiles, width, height, theme, tooltipMode);
+        svg += renderTextureMode(profiles, width, height, theme, options);
     } else if (mode === 'properties') {
-        svg += renderPropertyMode(profiles, width, height, theme, tooltipMode);
+        svg += renderPropertyMode(profiles, width, height, theme, options);
     } else if (mode === 'thumbnail') {
-        svg += renderThumbnailMode(profiles, width, height, theme, tooltipMode);
+        svg += renderThumbnailMode(profiles, width, height, theme, options);
     }
 
     if (options.annotations?.enabled && options.annotations?.showLegend !== false) {
@@ -49,31 +66,28 @@ export function renderStaticSVG(profiles: SoilProfileCollection, options: Static
     return svg;
 }
 
-function renderThumbnailMode(profiles: SoilProfileCollection, width: number, height: number, theme: any, tooltipMode: string): string {
-    const padding = 5;
+function renderThumbnailMode(profiles: SoilProfileCollection, width: number, height: number, theme: any, options: StaticRenderOptions): string {
+    const margin = resolveMargin(options, THUMBNAIL_MARGIN);
     const maxDepth = profiles.getMaxDepth() || 100;
-    const depthScale = (height - padding * 2) / maxDepth;
+    const depthScale = (height - margin.top - margin.bottom) / maxDepth;
     const profileCount = Math.max(1, profiles.profiles.length);
-    const profileWidth = (width - padding * 2) / profileCount;
-    const showTitle = shouldRenderTitle(tooltipMode);
+    const available = Math.max(0, width - margin.left - margin.right);
+    // A gap wider than the available space would give negative profile widths: shrink it to fit.
+    const gap = profileCount > 1 ? Math.min(finiteNumber(options.profileGap, 0), available / (profileCount - 1)) : 0;
+    const profileWidth = (available - gap * (profileCount - 1)) / profileCount;
+    const showTitle = shouldRenderTitle(options.tooltips?.mode ?? 'native');
 
     let svg = '';
 
     profiles.profiles.forEach((profile, i) => {
-        const xOffset = padding + (i * profileWidth);
+        const xOffset = margin.left + (i * (profileWidth + gap));
 
         profile.horizons.forEach((horizon, hIdx) => {
-            const hTop = padding + (horizon.top * depthScale);
+            const hTop = margin.top + (horizon.top * depthScale);
             const hHeight = (horizon.bottom - horizon.top) * depthScale;
             const horizonId = generateHorizonId(profile.id, horizon.name, hIdx);
 
-            let color = sanitizeColor(horizon.color);
-            if (horizon.clay !== undefined) {
-                color = getTextureColor(classifyTextureUSDA(horizon));
-            } else {
-                const munsellColor = munsellToHex(horizon.munsellHue, horizon.munsellValue, horizon.munsellChroma);
-                color = resolveHorizonColor(munsellColor, color);
-            }
+            const color = horizonColorForMode(horizon, 'depth');
             const textColor = getTextColorForBackground(color);
 
             const horizonData = escapeSvgAttribute(serializeHorizonData(horizon));
@@ -96,44 +110,46 @@ function renderThumbnailMode(profiles: SoilProfileCollection, width: number, hei
 }
 
 function renderDepthMode(profiles: SoilProfileCollection, width: number, height: number, theme: any, options: StaticRenderOptions): string {
-    const padding = 40;
+    const { top, bottom, left: marginLeft, right: marginRight } = resolveMargin(options, DEFAULT_MARGIN);
+    const gap = finiteNumber(options.profileGap, 20);
     const maxDepth = profiles.getMaxDepth() || 100;
-    const depthScale = (height - padding * 2) / maxDepth;
+    const depthScale = (height - top - bottom) / maxDepth;
     const tooltipMode = options.tooltips?.mode ?? 'native';
 
-    let profileSpacing = 20;
+    const leaders = options.horizonLabelLeaders === true;
+    // Sized from the longest name in the collection: an upper bound, since which names need leaders depends on profileWidth.
+    const leaderColumnWidth = leaders
+        ? Math.max(MIN_LEADER_COLUMN_WIDTH, ...profiles.profiles.flatMap(p => p.horizons.map(h => estimateLabelWidth(String(h.name ?? '')) + 12)))
+        : 0;
+    let profileSpacing = gap + leaderColumnWidth;
     if (options.annotations?.enabled && options.annotations?.position === 'right') {
         profileSpacing += (options.annotations?.width || 60);
     }
 
-    const profileWidth = Math.max(20, (width - padding * 2) / Math.max(1, profiles.profiles.length) - profileSpacing);
+    // Each profile reserves profileSpacing after it, except the gap after the last one.
+    const profileCount = Math.max(1, profiles.profiles.length);
+    const profileWidth = Math.max(20, (width - marginLeft - marginRight + gap) / profileCount - profileSpacing);
     const showTitle = shouldRenderTitle(tooltipMode);
 
     let svg = '';
 
     // Draw depth scale
-    svg += drawDepthScale(padding, maxDepth, depthScale, width, height, theme);
+    svg += drawDepthScale(marginLeft, maxDepth, depthScale, width, height, theme, top, marginRight, bottom);
 
     profiles.profiles.forEach((profile, i) => {
-        const xOffset = padding + (i * (profileWidth + profileSpacing));
+        const xOffset = marginLeft + (i * (profileWidth + profileSpacing));
 
         // Profile ID text
-        svg += `<text x="${xOffset + profileWidth / 2}" y="${padding - 10}" font-family="Arial" font-size="12" font-weight="bold" text-anchor="middle" fill="${theme.textColor}">${escapeSvgText(profile.id)}</text>`;
+        svg += `<text x="${xOffset + profileWidth / 2}" y="${top - 10}" font-family="Arial" font-size="12" font-weight="bold" text-anchor="middle" fill="${theme.textColor}">${escapeSvgText(profile.id)}</text>`;
+
+        const leaderLabels: Array<{ name: string; y: number }> = [];
 
         profile.horizons.forEach((horizon, hIdx) => {
-            const hTop = padding + (horizon.top * depthScale);
+            const hTop = top + (horizon.top * depthScale);
             const hHeight = (horizon.bottom - horizon.top) * depthScale;
             const horizonId = generateHorizonId(profile.id, horizon.name, hIdx);
 
-            // Determine color: texture > munsell > fallback
-            let color = sanitizeColor(horizon.color);
-            if (horizon.clay !== undefined) {
-                const textureClass = classifyTextureUSDA(horizon);
-                color = getTextureColor(textureClass);
-            } else {
-                const munsellColor = munsellToHex(horizon.munsellHue, horizon.munsellValue, horizon.munsellChroma);
-                color = resolveHorizonColor(munsellColor, color);
-            }
+            const color = horizonColorForMode(horizon, 'depth');
 
             const textColor = getTextColorForBackground(color);
             const horizonData = escapeSvgAttribute(serializeHorizonData(horizon));
@@ -145,35 +161,44 @@ function renderDepthMode(profiles: SoilProfileCollection, width: number, height:
             }
             svg += `</rect>`;
 
-            if (hHeight > 15) {
-                svg += `<text x="${xOffset + 5}" y="${hTop + 12}" font-family="Arial" font-size="10" font-weight="bold" fill="${textColor}">${escapeSvgText(horizon.name)}</text>`;
+            const name = String(horizon.name ?? '');
+            const fits = hHeight >= MIN_INSIDE_LABEL_HEIGHT && estimateLabelWidth(name) <= profileWidth - 10;
+            if (fits || (!leaders && hHeight >= MIN_INSIDE_LABEL_HEIGHT)) {
+                svg += `<text x="${xOffset + 5}" y="${hTop + hHeight / 2}" font-family="Arial" font-size="${LABEL_FONT_SIZE}" font-weight="bold" fill="${textColor}" dominant-baseline="middle">${escapeSvgText(name)}</text>`;
+            } else if (leaders && name) {
+                leaderLabels.push({ name, y: hTop + hHeight / 2 });
             }
+        });
+
+        const stackedY = stackLabels(leaderLabels.map(l => l.y), LABEL_FONT_SIZE + 1, height - bottom);
+        leaderLabels.forEach((l, j) => {
+            const edge = xOffset + profileWidth;
+            svg += `<line class="horizon-leader" x1="${edge}" y1="${l.y}" x2="${edge + 8}" y2="${stackedY[j]}" stroke="${theme.dimColor}" stroke-width="0.5" />`;
+            svg += `<text x="${edge + 10}" y="${stackedY[j]}" font-family="Arial" font-size="${LABEL_FONT_SIZE}" fill="${theme.textColor}" dominant-baseline="middle">${escapeSvgText(l.name)}</text>`;
         });
 
         // Add annotations
         if (options.annotations?.enabled) {
-            svg += renderAnnotationsSVG(profile, xOffset, profileWidth, padding, depthScale, options.annotations, theme);
+            svg += renderAnnotationsSVG(profile, xOffset, profileWidth, top, depthScale, options.annotations, theme, leaderColumnWidth);
         }
     });
 
     return svg;
 }
 
-function renderTextureMode(profiles: SoilProfileCollection, width: number, height: number, theme: any, tooltipMode: string): string {
-    const padding = 40;
+function renderTextureMode(profiles: SoilProfileCollection, width: number, height: number, theme: any, options: StaticRenderOptions): string {
+    const { top: padding, bottom, left: marginLeft, right: marginRight } = resolveMargin(options, DEFAULT_MARGIN);
     const maxDepth = profiles.getMaxDepth() || 100;
-    const depthScale = (height - padding * 2) / maxDepth;
-    const showTitle = shouldRenderTitle(tooltipMode);
+    const depthScale = (height - padding - bottom) / maxDepth;
+    const showTitle = shouldRenderTitle(options.tooltips?.mode ?? 'native');
 
     // For simplicity in static multi-profile texture mode, we'll just stack them or show the first one if too many
     // In soillite it was mostly single-profile.
     const profile = profiles.profiles[0];
-    const marginLeft = 60;
-    const marginRight = 20;
     const usableWidth = width - marginLeft - marginRight;
 
     let svg = '';
-    svg += drawDepthScale(marginLeft, maxDepth, depthScale, width, height, theme);
+    svg += drawDepthScale(marginLeft, maxDepth, depthScale, width, height, theme, padding, marginRight, bottom);
 
     // Title
     svg += `<text x="${width / 2}" y="${padding / 2}" font-family="Arial" font-size="14" font-weight="bold" text-anchor="middle" fill="${theme.textColor}">${escapeSvgText(profile.id)} - Texture</text>`;
@@ -218,16 +243,15 @@ function renderTextureMode(profiles: SoilProfileCollection, width: number, heigh
     return svg;
 }
 
-function renderPropertyMode(profiles: SoilProfileCollection, width: number, height: number, theme: any, tooltipMode: string): string {
-    const padding = 40;
+function renderPropertyMode(profiles: SoilProfileCollection, width: number, height: number, theme: any, options: StaticRenderOptions): string {
+    const { top: padding, bottom, left: marginLeft, right: marginRight } = resolveMargin(options, DEFAULT_MARGIN);
     const maxDepth = profiles.getMaxDepth() || 100;
-    const depthScale = (height - padding * 2) / maxDepth;
+    const depthScale = (height - padding - bottom) / maxDepth;
     const profile = profiles.profiles[0];
-    const marginLeft = 60;
-    const showTitle = shouldRenderTitle(tooltipMode);
+    const showTitle = shouldRenderTitle(options.tooltips?.mode ?? 'native');
 
     let svg = '';
-    svg += drawDepthScale(marginLeft, maxDepth, depthScale, width, height, theme);
+    svg += drawDepthScale(marginLeft, maxDepth, depthScale, width, height, theme, padding, marginRight, bottom);
 
     // Title
     svg += `<text x="${width / 2}" y="${padding / 2}" font-family="Arial" font-size="14" font-weight="bold" text-anchor="middle" fill="${theme.textColor}">${escapeSvgText(profile.id)} - pH Profile</text>`;
@@ -260,7 +284,7 @@ function renderPropertyMode(profiles: SoilProfileCollection, width: number, heig
     });
 
     // pH Scale at bottom
-    const axisY = height - 20;
+    const axisY = height - bottom / 2;
     for (let ph = phMin; ph <= phMin + phRange; ph++) {
         const x = marginLeft + 20 + ((ph - phMin) / phRange) * barMaxWidth;
         svg += `<line x1="${x}" y1="${axisY - 3}" x2="${x}" y2="${axisY + 3}" stroke="${theme.textColor}" stroke-width="1" />`;
@@ -271,15 +295,14 @@ function renderPropertyMode(profiles: SoilProfileCollection, width: number, heig
     return svg;
 }
 
-function drawDepthScale(marginLeft: number, maxDepth: number, depthScale: number, width: number, height: number, theme: any): string {
+function drawDepthScale(marginLeft: number, maxDepth: number, depthScale: number, width: number, height: number, theme: any, marginTop = 40, marginRight = 20, marginBottom = 40): string {
     let svg = '';
-    const marginTop = 40;
 
     for (let d = 0; d <= maxDepth; d += 20) {
         const y = marginTop + d * depthScale;
         
         // Grid line
-        svg += `<line x1="${marginLeft}" y1="${y}" x2="${width - 20}" y2="${y}" stroke="${theme.gridColor}" stroke-width="0.5" opacity="0.3" />`;
+        svg += `<line x1="${marginLeft}" y1="${y}" x2="${width - marginRight}" y2="${y}" stroke="${theme.gridColor}" stroke-width="0.5" opacity="0.3" />`;
         
         // Tick
         svg += `<line x1="${marginLeft - 5}" y1="${y}" x2="${marginLeft}" y2="${y}" stroke="${theme.textColor}" stroke-width="1" />`;
@@ -288,16 +311,17 @@ function drawDepthScale(marginLeft: number, maxDepth: number, depthScale: number
         svg += `<text x="${marginLeft - 8}" y="${y + 4}" text-anchor="end" font-family="Arial" font-size="10" fill="${theme.textColor}">${d}</text>`;
     }
 
-    // Y-axis label
-    svg += `<text x="15" y="${height / 2}" transform="rotate(-90 15 ${height / 2})" text-anchor="middle" font-family="Arial" font-size="12" font-weight="bold" fill="${theme.textColor}">Depth (cm)</text>`;
+    // Y-axis label, centred on the profile area, 45 px left of the axis but kept inside the viewport
+    const titleX = Math.max(12, marginLeft - 45);
+    const titleY = (marginTop + height - marginBottom) / 2;
+    svg += `<text x="${titleX}" y="${titleY}" transform="rotate(-90 ${titleX} ${titleY})" text-anchor="middle" font-family="Arial" font-size="12" font-weight="bold" fill="${theme.textColor}">Depth (cm)</text>`;
 
     return svg;
 }
 
 export function renderStaticToDataURL(profiles: SoilProfileCollection, options: StaticRenderOptions): string {
     const svg = renderStaticSVG(profiles, options);
-    // Convert SVG to data URI (base64)
-    return 'data:image/svg+xml;base64,' + (typeof Buffer !== 'undefined' ? Buffer.from(svg).toString('base64') : btoa(svg));
+    return svgToDataURL(svg);
 }
 
 export function renderStaticToDOM(container: HTMLElement, profiles: SoilProfileCollection, options: StaticRenderOptions): void {

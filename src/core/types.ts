@@ -97,6 +97,15 @@ export interface StaticRenderOptions {
   mode?: RenderMode;
   tooltips?: RenderTooltipOptions;
   annotations?: RenderAnnotationsOptions;
+  /**
+   * Space around the plot area in px, any subset. Defaults: { top: 40, right: 20, bottom: 40, left: 60 },
+   * or 5 on every side in 'thumbnail' mode. The depth axis sits in the left margin. Used by renderStaticSVG only.
+   */
+  margin?: { top?: number; right?: number; bottom?: number; left?: number };
+  /** Space between profiles in px for 'depth' (default 20) and 'thumbnail' (default 0) modes. Used by renderStaticSVG only. */
+  profileGap?: number;
+  /** Depth mode: label horizons that are too thin or too narrow for their name with a leader in a right-hand column (default false). */
+  horizonLabelLeaders?: boolean;
   onHorizonHover?: (payload: HorizonEventPayload) => void;
   onHorizonLeave?: (payload: HorizonEventPayload) => void;
   onHorizonClick?: (payload: HorizonEventPayload) => void;

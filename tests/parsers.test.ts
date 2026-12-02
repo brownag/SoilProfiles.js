@@ -128,6 +128,14 @@ describe('Parser Test Suite', () => {
 
 
   describe('OSD JSON Parser (parseOSDJson)', () => {
+    it('unwraps nested HORIZONS arrays from SoilKnowledgeBase JSON', () => {
+      const profile = parseOSDJson({
+        SERIES: 'Nested',
+        HORIZONS: [[{ name: 'A', top: 0, bottom: 20 }, { name: 'Bt', top: 20, bottom: 50 }]]
+      });
+      expect(profile.horizons.map(h => h.name)).toEqual(['A', 'Bt']);
+    });
+
     it('happy path: valid OSD document with multiple horizons', () => {
       const osdDoc = {
         SERIES: 'Mollisol',

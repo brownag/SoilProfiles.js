@@ -2,7 +2,9 @@ import { SoilProfile } from '../src/core/SoilProfile';
 import { SoilProfileCollection } from '../src/core/SoilProfileCollection';
 import { renderStaticSVG, renderStaticToDataURL } from '../src/render/static';
 import { renderInteractive2D } from '../src/render/interactive';
-import { renderComparison, renderComparisonSVG } from '../src/render/comparison';
+import { munsellToHex } from '../src/core/munsell';
+import { getTextureColor, classifyTextureUSDA } from '../src/core/texture';
+import { renderComparison, renderComparisonSVG, renderComparisonToDataURL } from '../src/render/comparison';
 
 describe('Rendering', () => {
     const col = new SoilProfileCollection([
@@ -27,8 +29,9 @@ describe('Rendering', () => {
             new SoilProfile('p1', [{ name: 'A', top: 0, bottom: 50, color: 'red', clay: 15, sand: 60, ph: 6.0 }])
         ]);
         const svgDepth = renderStaticSVG(colExtended, { width: 400, height: 400, format: 'svg', mode: 'depth' });
-        // Depth mode with clay will use texture color
-        expect(svgDepth).toContain('fill="#c0dce8"'); 
+        // Depth mode uses horizon colour even when clay is present; texture colours need mode: 'texture'
+        expect(svgDepth).toContain('fill="red"');
+        expect(svgDepth).not.toContain('fill="#c0dce8"');
 
         const svgTexture = renderStaticSVG(colExtended, { width: 400, height: 400, format: 'svg', mode: 'texture' });
         expect(svgTexture).toContain('Clay %');
@@ -157,28 +160,11 @@ describe('Rendering', () => {
         expect(svg).toContain('A');
     });
 
-    it('respects color priority: texture > munsell > fallback', () => {
-        // Horizon with both clay (texture) and Munsell data - should use texture
-        const mixedProfile = new SoilProfileCollection([
-            new SoilProfile('mixed-p1', [{
-                top: 0,
-                bottom: 50,
-                name: 'A',
-                color: '#cccccc',
-                clay: 30,
-                sand: 30,
-                silt: 40,
-                munsellHue: '10YR',
-                munsellValue: 5,
-                munsellChroma: 4
-            }])
-        ]);
-
-        const svg = renderStaticSVG(mixedProfile, { width: 400, height: 400, format: 'svg', mode: 'depth' });
-        // Should use texture color (not fallback), verified by not containing the exact fallback color in fill attributes
-        expect(svg).toContain('<rect x="40" y="40" width="300" height="320" fill="');
-        // Should not be the fallback color for this texture composition
-        expect(svg).not.toContain('fill="#cccccc"'); // fallback color should not be used
+    it.each(['depth', 'thumbnail'] as const)('%s mode uses Munsell even when clay is present', mode => {
+        const mixed = { top: 0, bottom: 50, name: 'A', color: '#cccccc', clay: 30, sand: 30, silt: 40, munsellHue: '10YR', munsellValue: 5, munsellChroma: 4 };
+        const svg = renderStaticSVG(new SoilProfileCollection([new SoilProfile('mixed-p1', [mixed])]), { width: 400, height: 400, format: 'svg', mode });
+        expect(svg).toContain(`fill="${munsellToHex('10YR', 5, 4)}"`);
+        expect(svg).not.toContain(`fill="${getTextureColor(classifyTextureUSDA(mixed))}"`);
     });
 
     it('falls back to horizon.color when Munsell data is missing', () => {
@@ -287,6 +273,51 @@ describe('Rendering', () => {
             const div = document.createElement('div');
             renderComparison(div, centeringCol, { ...defaultOptions, profileMaxWidth: 200 });
             expect(div.innerHTML).toContain('max-width:200px');
+        });
+    });
+
+    describe('horizons without a name', () => {
+        const nameless = new SoilProfileCollection([
+            new SoilProfile('p', [{ top: 0, bottom: 40, color: '#808080', ph: 6 }])
+        ]);
+
+        it.each(['depth', 'texture', 'properties', 'thumbnail'] as const)('renders static %s mode', mode => {
+            expect(renderStaticSVG(nameless, { width: 200, height: 200, format: 'svg', mode })).toContain('data-horizon-id="p_hz__0"');
+        });
+
+        it('renders a comparison', () => {
+            expect(renderComparisonSVG(nameless, { width: 200, height: 200, format: 'svg' })).toContain('data-horizon-id="p_hz__0"');
+        });
+
+        it('fires canvas hover with the same horizon id as SVG', () => {
+            const div = document.createElement('div');
+            Object.defineProperty(div, 'clientWidth', { value: 200 });
+            Object.defineProperty(div, 'clientHeight', { value: 200 });
+            const ids: string[] = [];
+            renderInteractive2D(div, nameless, { interactive: true, arrangement: '2d', onHorizonHover: p => ids.push(p.horizonId) });
+            const canvas = div.querySelector('canvas')!;
+            canvas.getBoundingClientRect = () => ({ left: 0, top: 0 } as DOMRect);
+            canvas.dispatchEvent(new MouseEvent('mousemove', { clientX: 50, clientY: 60 }));
+            expect(ids).toEqual(['p_hz__0']);
+        });
+    });
+
+    describe('data URLs without Buffer (browser path)', () => {
+        const unicode = new SoilProfileCollection([new SoilProfile('土壌', [{ name: 'Ä', top: 0, bottom: 20, color: '#808080' }])]);
+        const realBuffer = globalThis.Buffer;
+        // jsdom lacks TextEncoder; every target browser has it.
+        beforeAll(() => { (globalThis as any).TextEncoder ??= require('util').TextEncoder; });
+        beforeEach(() => { (globalThis as any).Buffer = undefined; });
+        afterEach(() => { globalThis.Buffer = realBuffer; });
+
+        it.each([
+            ['static', () => renderStaticToDataURL(unicode, { width: 200, height: 200, format: 'svg' })],
+            ['comparison', () => renderComparisonToDataURL(unicode, { width: 200, height: 200, format: 'svg' })]
+        ])('encodes non-Latin1 text as UTF-8 base64 (%s)', (_, render) => {
+            const url = render();
+            globalThis.Buffer = realBuffer;
+            const svg = Buffer.from(url.replace('data:image/svg+xml;base64,', ''), 'base64').toString('utf8');
+            expect(svg).toContain('土壌');
         });
     });
 });

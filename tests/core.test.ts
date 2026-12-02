@@ -45,6 +45,18 @@ describe('SoilProfile data structures', () => {
         expect(stacked[2]).toBe(30);
     });
 
+    test('Label stacking keeps spacing for unsorted input', () => {
+        expect(stackLabels([10, 5], 11)).toEqual([16, 5]);
+        expect(stackLabels([30, 10, 12], 10)).toEqual([30, 10, 20]);
+    });
+
+    test('Label stacking reflows upward to stay above maxY', () => {
+        expect(stackLabels([90, 95, 98], 10, 100)).toEqual([80, 90, 100]);
+        expect(stackLabels([10, 50], 10, 100)).toEqual([10, 50]);
+        // Cannot fit: spacing wins and the stack extends above the first position
+        expect(stackLabels([5, 6, 7], 10, 10)).toEqual([-10, 0, 10]);
+    });
+
     it('creates a SoilProfile and correctly sorts initially unordered horizons', () => {
         const p1 = new SoilProfile('p1', [
             { top: 10, bottom: 20, name: 'B', color: '#ff0000' },

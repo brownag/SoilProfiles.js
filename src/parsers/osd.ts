@@ -77,7 +77,9 @@ export class OSDParser {
  */
 export function parseOSDJson(doc: any): SoilProfile {
   const seriesName = doc?.SERIES ?? 'Unknown';
-  const rawHorizons = doc?.HORIZONS ?? [];
+  const horizonsField = doc?.HORIZONS ?? [];
+  // SoilKnowledgeBase JSON can wrap horizons in an extra array: [[...]]
+  const rawHorizons = Array.isArray(horizonsField) ? horizonsField.flat(Infinity) : horizonsField;
 
   if (!Array.isArray(rawHorizons)) {
     console.warn(`OSD parser: HORIZONS is not an array for series "${seriesName}"`);

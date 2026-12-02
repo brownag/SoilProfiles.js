@@ -1,11 +1,7 @@
 import type * as ThreeNamespace from 'three';
 import { SoilProfileCollection } from '../core/SoilProfileCollection';
 import { InteractiveRenderOptions } from '../core/types';
-import { sanitizeColor, setTooltipContent } from './safety';
-import { getTextureColor, classifyTextureUSDA } from '../core/texture';
-import { munsellToHex } from '../core/munsell';
-import { getPhColor } from '../core/phScale';
-import { resolveHorizonColor } from '../core/colors';
+import { setTooltipContent, horizonColorForMode } from './safety';
 
 export type Render3DCleanup = () => void;
 
@@ -90,17 +86,7 @@ export function renderInteractive3D(container: HTMLElement, profiles: SoilProfil
             const hCenterY = baseElevation - horizon.top - (hHeight / 2);
 
             // Determine color based on mode and horizon data
-            let hexColor = sanitizeColor(horizon.color);
-            if (mode === 'properties' && horizon.ph !== undefined) {
-                hexColor = getPhColor(horizon.ph);
-            } else if (mode === 'texture' && horizon.clay !== undefined) {
-                hexColor = getTextureColor(classifyTextureUSDA(horizon));
-            } else if (horizon.clay !== undefined) {
-                hexColor = getTextureColor(classifyTextureUSDA(horizon));
-            } else {
-                const munsellColor = munsellToHex(horizon.munsellHue, horizon.munsellValue, horizon.munsellChroma);
-                hexColor = resolveHorizonColor(munsellColor, hexColor);
-            }
+            const hexColor = horizonColorForMode(horizon, mode);
 
             const threeColor = new THREE.Color(hexColor);
             // 6 radial segments create a regular hexagonal prism
