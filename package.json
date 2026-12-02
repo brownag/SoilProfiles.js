@@ -75,7 +75,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/brownag/SoilProfiles.js"
+    "url": "git+https://github.com/brownag/SoilProfiles.js.git"
   },
   "homepage": "https://github.com/brownag/SoilProfiles.js#readme",
   "bugs": {
@@ -96,11 +96,11 @@
     "@types/jest": "^30.0.0",
     "@types/node": "^26.1.0",
     "@types/three": "^0.187.0",
-    "@typescript/typescript6": "npm:typescript@^6.0.3",
     "@typescript/native": "npm:typescript@^7.0.0",
+    "@typescript/typescript6": "npm:typescript@^6.0.3",
     "canvas": "^3.2.3",
     "esbuild": "^0.28.1",
-    "jest": "^30.5.2",
+    "jest": "^30.4.2",
     "jest-environment-jsdom": "^30.4.1",
     "jest-util": "^30.5.1",
     "three": "^0.187.0",
