@@ -18,7 +18,7 @@ export function getTextColorForBackground(color: string): string {
   return luminance > 0.5 ? '#1a1a1a' : '#ffffff';
 }
 
-const CSS_NUMBER = /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?%?$/i;
+const CSS_NUMBER = /^[+-]?(\d+(\.\d+)?|\.\d+)(e[+-]?\d+)?%?$/i;
 
 function parseRgb(color: string | undefined): [number, number, number] | undefined {
   const c = (color ?? '').trim();
@@ -33,7 +33,9 @@ function parseRgb(color: string | undefined): [number, number, number] | undefin
     // CSS clamps channels to 0-255.
     const parts = fn.split(/[\s,/]+/).filter(Boolean);
     const values = parts.map(p => parseFloat(p));
-    if ((parts.length === 3 || parts.length === 4) && parts.every(p => CSS_NUMBER.test(p))) {
+    // Legacy comma syntax requires all three colour channels to share a unit.
+    const mixedLegacy = fn.includes(',') && new Set(parts.slice(0, 3).map(p => p.endsWith('%'))).size > 1;
+    if ((parts.length === 3 || parts.length === 4) && parts.every(p => CSS_NUMBER.test(p)) && !mixedLegacy) {
       return values.slice(0, 3).map((v, i) => Math.min(255, Math.max(0, parts[i].endsWith('%') ? v * 2.55 : v))) as [number, number, number];
     }
   }
