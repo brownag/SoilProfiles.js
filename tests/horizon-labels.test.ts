@@ -31,7 +31,7 @@ describe('depth-mode horizon labels', () => {
     it('routes thin horizons and wide names to leader labels when opted in', () => {
         const svg = renderStaticSVG(col(), { width: 140, height: 620, format: 'svg', horizonLabelLeaders: true });
         expect(svg.match(/class="horizon-leader"/g)).toHaveLength(2);
-        const edge = 40 + 20; // padding + profileWidth (clamped to 20)
+        const edge = 60 + 20; // left margin + profileWidth (clamped to 20)
         expect(Number(textFor(svg, 'O')!.x)).toBeGreaterThan(edge);
         expect(Number(textFor(svg, '2Btkqmb1')!.x)).toBeGreaterThan(edge);
         expect(Number(textFor(svg, 'A')!.x)).toBeLessThan(edge);
@@ -77,5 +77,16 @@ describe('depth-mode horizon labels', () => {
         const zoneX = Number(svg.match(/<rect x="([\d.]+)"[^>]*opacity="0.3"/)![1]);
         expect(zoneX - edge).toBeCloseTo(5 + 90, 5);
         expect(Number(textFor(svg, long)!.x) + 78).toBeLessThanOrEqual(zoneX);
+    });
+
+    it('leaves room for the depth axis title on the left and no gap after the last profile', () => {
+        const svg = renderStaticSVG(col(), { width: 250, height: 380, format: 'svg' });
+        const r = svg.match(/<rect x="([\d.]+)" y="[\d.]+" width="([\d.]+)"[^>]*data-horizon-id/)!;
+        const left = Number(r[1]);
+        expect(left).toBe(60);
+        expect(left + Number(r[2])).toBeCloseTo(250 - 20, 5);
+        // 3-digit tick labels ("100", right-aligned at left - 8, ~6 px per glyph) clear the rotated title at x = 15 (12 px font)
+        const tick = svg.match(/<text x="([\d.]+)"[^>]*text-anchor="end"[^>]*>100<\/text>/)!;
+        expect(Number(tick[1]) - 3 * 6).toBeGreaterThan(15 + 6);
     });
 });

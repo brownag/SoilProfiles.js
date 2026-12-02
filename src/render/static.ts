@@ -109,16 +109,21 @@ function renderDepthMode(profiles: SoilProfileCollection, width: number, height:
         profileSpacing += (options.annotations?.width || 60);
     }
 
-    const profileWidth = Math.max(20, (width - padding * 2) / Math.max(1, profiles.profiles.length) - profileSpacing);
+    // Left margin fits the rotated axis title plus 3-digit tick labels; the right margin matches where grid lines end.
+    // Each profile reserves profileSpacing after it except the 20 px gap after the last one.
+    const marginLeft = 60;
+    const marginRight = 20;
+    const profileCount = Math.max(1, profiles.profiles.length);
+    const profileWidth = Math.max(20, (width - marginLeft - marginRight + 20) / profileCount - profileSpacing);
     const showTitle = shouldRenderTitle(tooltipMode);
 
     let svg = '';
 
     // Draw depth scale
-    svg += drawDepthScale(padding, maxDepth, depthScale, width, height, theme);
+    svg += drawDepthScale(marginLeft, maxDepth, depthScale, width, height, theme);
 
     profiles.profiles.forEach((profile, i) => {
-        const xOffset = padding + (i * (profileWidth + profileSpacing));
+        const xOffset = marginLeft + (i * (profileWidth + profileSpacing));
 
         // Profile ID text
         svg += `<text x="${xOffset + profileWidth / 2}" y="${padding - 10}" font-family="Arial" font-size="12" font-weight="bold" text-anchor="middle" fill="${theme.textColor}">${escapeSvgText(profile.id)}</text>`;
