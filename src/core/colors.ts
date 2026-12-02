@@ -1,22 +1,52 @@
 /**
- * Calculates the appropriate text color (black or white) for a given background hex color
+ * Calculates the appropriate text color (black or white) for a given background color
  * based on WCAG luminance formula.
- * 
- * @param hexColor Background color in hex format (e.g., "#ffffff")
- * @returns "#1a1a1a" for light backgrounds, "#ffffff" for dark backgrounds
+ *
+ * Hex and rgb()/rgba() are parsed directly. Named and hsl() colours are resolved by the
+ * browser's canvas when a DOM is available.
+ *
+ * @param color Background color (e.g., "#ffffff", "rgb(255, 255, 0)", "yellow")
+ * @returns "#1a1a1a" for light backgrounds, "#ffffff" for dark or unresolvable backgrounds
  */
-export function getTextColorForBackground(hexColor: string): string {
-  const hex = hexColor.replace('#', '');
-  
-  // Handle 3-digit hex
-  const r = parseInt(hex.length === 3 ? hex[0] + hex[0] : hex.substring(0, 2), 16);
-  const g = parseInt(hex.length === 3 ? hex[1] + hex[1] : hex.substring(2, 4), 16);
-  const b = parseInt(hex.length === 3 ? hex[2] + hex[2] : hex.substring(4, 6), 16);
+export function getTextColorForBackground(color: string): string {
+  const rgb = parseRgb(color) ?? parseRgb(resolveWithCanvas(color));
+  if (!rgb) return '#ffffff';
 
   // WCAG luminance formula
-  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-
+  const luminance = (0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]) / 255;
   return luminance > 0.5 ? '#1a1a1a' : '#ffffff';
+}
+
+function parseRgb(color: string | undefined): [number, number, number] | undefined {
+  const c = (color ?? '').trim();
+  const hex = c.match(/^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i)?.[1];
+  if (hex) {
+    const full = hex.length <= 4 ? [...hex].map(ch => ch + ch).join('') : hex;
+    return [0, 2, 4].map(i => parseInt(full.slice(i, i + 2), 16)) as [number, number, number];
+  }
+  const fn = c.match(/^rgba?\(([^)]*)\)$/i)?.[1];
+  if (fn) {
+    const parts = fn.split(/[\s,/]+/).filter(Boolean).slice(0, 3);
+    if (parts.length === 3) {
+      return parts.map(p => (p.endsWith('%') ? parseFloat(p) * 2.55 : parseFloat(p))) as [number, number, number];
+    }
+  }
+  return undefined;
+}
+
+// ponytail: named/hsl colours need a DOM canvas; in plain Node they fall back to white text. Add a name table if SSR users hit it.
+let colorContext: CanvasRenderingContext2D | null | undefined;
+function resolveWithCanvas(color: string): string | undefined {
+  if (typeof document === 'undefined') return undefined;
+  try {
+    colorContext ??= document.createElement('canvas').getContext('2d');
+  } catch {
+    colorContext = null;
+  }
+  if (!colorContext) return undefined;
+  colorContext.fillStyle = '#000000';
+  colorContext.fillStyle = color;
+  return String(colorContext.fillStyle);
 }
 
 /**
