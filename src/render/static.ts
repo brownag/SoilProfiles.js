@@ -150,7 +150,7 @@ function renderDepthMode(profiles: SoilProfileCollection, width: number, height:
             }
         });
 
-        const stackedY = stackLabels(leaderLabels.map(l => l.y), LABEL_FONT_SIZE + 1);
+        const stackedY = stackLabels(leaderLabels.map(l => l.y), LABEL_FONT_SIZE + 1, height - padding);
         leaderLabels.forEach((l, j) => {
             const edge = xOffset + profileWidth;
             svg += `<line class="horizon-leader" x1="${edge}" y1="${l.y}" x2="${edge + 8}" y2="${stackedY[j]}" stroke="${theme.dimColor}" stroke-width="0.5" />`;

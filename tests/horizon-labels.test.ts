@@ -53,4 +53,14 @@ describe('depth-mode horizon labels', () => {
         expect(zoneX(plain) - profileRight(plain)).toBeCloseTo(5, 5);
         expect(zoneX(lead) - profileRight(lead)).toBeCloseTo(55, 5);
     });
+
+    it('keeps stacked leader labels inside the profile height', () => {
+        const hz = [{ top: 0, bottom: 90, name: 'A', color: '#888888' }];
+        for (let i = 0; i < 10; i++) hz.push({ top: 90 + i, bottom: 91 + i, name: `L${i}`, color: '#888888' });
+        const svg = renderStaticSVG(new SoilProfileCollection([new SoilProfile('P', hz)]), { width: 400, height: 200, format: 'svg', horizonLabelLeaders: true });
+        const ys = [...svg.matchAll(/<text x="[\d.]+" y="([\d.]+)"[^>]*>L\d<\/text>/g)].map(m => Number(m[1]));
+        expect(ys).toHaveLength(10);
+        expect(Math.max(...ys)).toBeLessThanOrEqual(200 - 40);
+        ys.slice(1).forEach((y, i) => expect(y - ys[i]).toBeGreaterThanOrEqual(11 - 1e-9));
+    });
 });

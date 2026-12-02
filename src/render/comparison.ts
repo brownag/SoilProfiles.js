@@ -96,7 +96,7 @@ export function renderComparisonSVG(profiles: SoilProfileCollection, options: Co
 
         if (thinHorizons.length > 0) {
             const yPositions = thinHorizons.map(t => t.yCenter);
-            const stackedY = stackLabels(yPositions, 11);
+            const stackedY = stackLabels(yPositions, 11, profileHeight - marginBottom);
             thinHorizons.forEach((t, i) => {
                 svg += `<line x1="${profileX + profileWidth}" y1="${t.yCenter}" x2="${profileX + profileWidth + 8}" y2="${stackedY[i]}" stroke="${theme.dimColor}" stroke-width="0.5" />`;
                 svg += `<text x="${profileX + profileWidth + 10}" y="${stackedY[i]}" font-family="Arial" font-size="8" fill="${theme.textColor}" dominant-baseline="middle">${escapeSvgText(t.hz.name)}</text>`;
@@ -234,7 +234,7 @@ export function renderComparisonHTML(profiles: SoilProfileCollection, options: C
 
         if (thinHorizons.length > 0) {
             const yPositions = thinHorizons.map(t => t.yCenter);
-            const stackedY = stackLabels(yPositions, 11);
+            const stackedY = stackLabels(yPositions, 11, profileHeight - marginBottom);
             thinHorizons.forEach((t, i) => {
                 html += `<line x1="${profileX + profileWidth}" y1="${t.yCenter}" x2="${profileX + profileWidth + 8}" y2="${stackedY[i]}" stroke="${theme.dimColor}" stroke-width="0.5" />`;
                 html += `<text x="${profileX + profileWidth + 10}" y="${stackedY[i] + 3}" font-size="8px" fill="${theme.textColor}">${escapeSvgText(t.hz.name)}</text>`;
