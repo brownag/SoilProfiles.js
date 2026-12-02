@@ -13,6 +13,19 @@ const MIN_INSIDE_LABEL_HEIGHT = 12;
 const MIN_LEADER_COLUMN_WIDTH = 50;
 const estimateLabelWidth = (name: string) => name.length * LABEL_FONT_SIZE * 0.65;
 
+const DEFAULT_MARGIN = { top: 40, right: 20, bottom: 40, left: 60 };
+const THUMBNAIL_MARGIN = { top: 5, right: 5, bottom: 5, left: 5 };
+
+function resolveMargin(options: StaticRenderOptions, defaults: typeof DEFAULT_MARGIN) {
+    const m = options.margin;
+    return {
+        top: finiteNumber(m?.top, defaults.top),
+        right: finiteNumber(m?.right, defaults.right),
+        bottom: finiteNumber(m?.bottom, defaults.bottom),
+        left: finiteNumber(m?.left, defaults.left)
+    };
+}
+
 function shouldRenderTitle(tooltipMode: string): boolean {
   return tooltipMode === 'native' || tooltipMode === undefined;
 }
@@ -38,11 +51,11 @@ export function renderStaticSVG(profiles: SoilProfileCollection, options: Static
     if (mode === 'depth') {
         svg += renderDepthMode(profiles, width, height, theme, options);
     } else if (mode === 'texture') {
-        svg += renderTextureMode(profiles, width, height, theme, tooltipMode);
+        svg += renderTextureMode(profiles, width, height, theme, options);
     } else if (mode === 'properties') {
-        svg += renderPropertyMode(profiles, width, height, theme, tooltipMode);
+        svg += renderPropertyMode(profiles, width, height, theme, options);
     } else if (mode === 'thumbnail') {
-        svg += renderThumbnailMode(profiles, width, height, theme, tooltipMode);
+        svg += renderThumbnailMode(profiles, width, height, theme, options);
     }
 
     if (options.annotations?.enabled && options.annotations?.showLegend !== false) {
@@ -53,21 +66,22 @@ export function renderStaticSVG(profiles: SoilProfileCollection, options: Static
     return svg;
 }
 
-function renderThumbnailMode(profiles: SoilProfileCollection, width: number, height: number, theme: any, tooltipMode: string): string {
-    const padding = 5;
+function renderThumbnailMode(profiles: SoilProfileCollection, width: number, height: number, theme: any, options: StaticRenderOptions): string {
+    const margin = resolveMargin(options, THUMBNAIL_MARGIN);
+    const gap = finiteNumber(options.profileGap, 0);
     const maxDepth = profiles.getMaxDepth() || 100;
-    const depthScale = (height - padding * 2) / maxDepth;
+    const depthScale = (height - margin.top - margin.bottom) / maxDepth;
     const profileCount = Math.max(1, profiles.profiles.length);
-    const profileWidth = (width - padding * 2) / profileCount;
-    const showTitle = shouldRenderTitle(tooltipMode);
+    const profileWidth = (width - margin.left - margin.right - gap * (profileCount - 1)) / profileCount;
+    const showTitle = shouldRenderTitle(options.tooltips?.mode ?? 'native');
 
     let svg = '';
 
     profiles.profiles.forEach((profile, i) => {
-        const xOffset = padding + (i * profileWidth);
+        const xOffset = margin.left + (i * (profileWidth + gap));
 
         profile.horizons.forEach((horizon, hIdx) => {
-            const hTop = padding + (horizon.top * depthScale);
+            const hTop = margin.top + (horizon.top * depthScale);
             const hHeight = (horizon.bottom - horizon.top) * depthScale;
             const horizonId = generateHorizonId(profile.id, horizon.name, hIdx);
 
@@ -94,11 +108,8 @@ function renderThumbnailMode(profiles: SoilProfileCollection, width: number, hei
 }
 
 function renderDepthMode(profiles: SoilProfileCollection, width: number, height: number, theme: any, options: StaticRenderOptions): string {
-    const m = options.margin;
-    const top = finiteNumber(m?.top, 40);
-    const bottom = finiteNumber(m?.bottom, 40);
-    const marginLeft = finiteNumber(m?.left, 60);
-    const marginRight = finiteNumber(m?.right, 20);
+    const { top, bottom, left: marginLeft, right: marginRight } = resolveMargin(options, DEFAULT_MARGIN);
+    const gap = finiteNumber(options.profileGap, 20);
     const maxDepth = profiles.getMaxDepth() || 100;
     const depthScale = (height - top - bottom) / maxDepth;
     const tooltipMode = options.tooltips?.mode ?? 'native';
@@ -108,14 +119,14 @@ function renderDepthMode(profiles: SoilProfileCollection, width: number, height:
     const leaderColumnWidth = leaders
         ? Math.max(MIN_LEADER_COLUMN_WIDTH, ...profiles.profiles.flatMap(p => p.horizons.map(h => estimateLabelWidth(String(h.name ?? '')) + 12)))
         : 0;
-    let profileSpacing = 20 + leaderColumnWidth;
+    let profileSpacing = gap + leaderColumnWidth;
     if (options.annotations?.enabled && options.annotations?.position === 'right') {
         profileSpacing += (options.annotations?.width || 60);
     }
 
-    // Each profile reserves profileSpacing after it, except the 20 px gap after the last one.
+    // Each profile reserves profileSpacing after it, except the gap after the last one.
     const profileCount = Math.max(1, profiles.profiles.length);
-    const profileWidth = Math.max(20, (width - marginLeft - marginRight + 20) / profileCount - profileSpacing);
+    const profileWidth = Math.max(20, (width - marginLeft - marginRight + gap) / profileCount - profileSpacing);
     const showTitle = shouldRenderTitle(tooltipMode);
 
     let svg = '';
@@ -173,21 +184,19 @@ function renderDepthMode(profiles: SoilProfileCollection, width: number, height:
     return svg;
 }
 
-function renderTextureMode(profiles: SoilProfileCollection, width: number, height: number, theme: any, tooltipMode: string): string {
-    const padding = 40;
+function renderTextureMode(profiles: SoilProfileCollection, width: number, height: number, theme: any, options: StaticRenderOptions): string {
+    const { top: padding, bottom, left: marginLeft, right: marginRight } = resolveMargin(options, DEFAULT_MARGIN);
     const maxDepth = profiles.getMaxDepth() || 100;
-    const depthScale = (height - padding * 2) / maxDepth;
-    const showTitle = shouldRenderTitle(tooltipMode);
+    const depthScale = (height - padding - bottom) / maxDepth;
+    const showTitle = shouldRenderTitle(options.tooltips?.mode ?? 'native');
 
     // For simplicity in static multi-profile texture mode, we'll just stack them or show the first one if too many
     // In soillite it was mostly single-profile.
     const profile = profiles.profiles[0];
-    const marginLeft = 60;
-    const marginRight = 20;
     const usableWidth = width - marginLeft - marginRight;
 
     let svg = '';
-    svg += drawDepthScale(marginLeft, maxDepth, depthScale, width, height, theme);
+    svg += drawDepthScale(marginLeft, maxDepth, depthScale, width, height, theme, padding, marginRight, bottom);
 
     // Title
     svg += `<text x="${width / 2}" y="${padding / 2}" font-family="Arial" font-size="14" font-weight="bold" text-anchor="middle" fill="${theme.textColor}">${escapeSvgText(profile.id)} - Texture</text>`;
@@ -232,16 +241,15 @@ function renderTextureMode(profiles: SoilProfileCollection, width: number, heigh
     return svg;
 }
 
-function renderPropertyMode(profiles: SoilProfileCollection, width: number, height: number, theme: any, tooltipMode: string): string {
-    const padding = 40;
+function renderPropertyMode(profiles: SoilProfileCollection, width: number, height: number, theme: any, options: StaticRenderOptions): string {
+    const { top: padding, bottom, left: marginLeft, right: marginRight } = resolveMargin(options, DEFAULT_MARGIN);
     const maxDepth = profiles.getMaxDepth() || 100;
-    const depthScale = (height - padding * 2) / maxDepth;
+    const depthScale = (height - padding - bottom) / maxDepth;
     const profile = profiles.profiles[0];
-    const marginLeft = 60;
-    const showTitle = shouldRenderTitle(tooltipMode);
+    const showTitle = shouldRenderTitle(options.tooltips?.mode ?? 'native');
 
     let svg = '';
-    svg += drawDepthScale(marginLeft, maxDepth, depthScale, width, height, theme);
+    svg += drawDepthScale(marginLeft, maxDepth, depthScale, width, height, theme, padding, marginRight, bottom);
 
     // Title
     svg += `<text x="${width / 2}" y="${padding / 2}" font-family="Arial" font-size="14" font-weight="bold" text-anchor="middle" fill="${theme.textColor}">${escapeSvgText(profile.id)} - pH Profile</text>`;
@@ -274,7 +282,7 @@ function renderPropertyMode(profiles: SoilProfileCollection, width: number, heig
     });
 
     // pH Scale at bottom
-    const axisY = height - 20;
+    const axisY = height - bottom / 2;
     for (let ph = phMin; ph <= phMin + phRange; ph++) {
         const x = marginLeft + 20 + ((ph - phMin) / phRange) * barMaxWidth;
         svg += `<line x1="${x}" y1="${axisY - 3}" x2="${x}" y2="${axisY + 3}" stroke="${theme.textColor}" stroke-width="1" />`;
