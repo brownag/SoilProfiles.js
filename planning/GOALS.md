@@ -1,23 +1,22 @@
 # Project Goals (`planning/GOALS.md`)
 
-Last Updated: 2026-12-01 (after G14â€“G20)
+Last Updated: 2026-12-01 (after G14â€“G22)
 Source State: full codebase review on `main` @ `e8cbef9` (STATE_4.md closed; G1â€“G7 shipped in PR #32)
 
 ## Circled Goal (Active)
 
-- **[G21]** `getTextColorForBackground` handles named and `rgb()` colours. Today it returns white for both, so a horizon with `color: 'yellow'` gets an unreadable white label.
-  - Why now: last correctness item in the backlog; small and self-contained.
-  - Exit criteria: unit tests for `'yellow'`, `'rgb(255,255,0)'` and `'#ffff00'` return the dark text colour; `make check` green.
-  - First action: add the failing test.
+- **[G25]** `fix/nameless-horizons` is merged and released as 0.4.0 (it contains a breaking output change, G20).
+  - Status: waiting on the user (push, PR, merge and npm release are the user's to do).
+  - Exit criteria: 0.4.0 on npm; NEWS "development version" heading renamed to 0.4.0 with the date.
 
 ## Sequenced Goals (Dependency DAG)
 
-- **[G24]** see Blocked / External Watch.
-  - Depends on: a release that includes G14
+- **[G24]** Vendored bundles in `soillite` and `geolibre-plugin-soillite` are synced (see Blocked / External Watch).
+  - Depends on: G25
 
 ## Independent Backlog
 
-- **[G22]** `TODO.md` is removed. It still tracks the v0.2.0 release.
+- (empty: the 2026-12-01 review backlog is cleared)
 
 ## Deferred
 
@@ -32,7 +31,7 @@ Source State: full codebase review on `main` @ `e8cbef9` (STATE_4.md closed; G1â
 
 - **[G24]** Vendored bundles in `soillite` and `geolibre-plugin-soillite` are synced after G14.
   - Status: Blocked / External Watch
-  - Reason: changes in other repositories; do after a release that includes G14.
+  - Reason: changes in other repositories; do after G25 (release with G14).
 - **[G11]** Polar (LCh) hue blending.
   - Status: Pruned
   - Reason: +88 B and +92 ns with no change to dark/gley max.
@@ -45,6 +44,8 @@ Source State: full codebase review on `main` @ `e8cbef9` (STATE_4.md closed; G1â
 
 ## Completed
 
+- **[G21]** `getTextColorForBackground` handles rgb(), 4/8-digit hex, and named/hsl() via the DOM canvas.
+- **[G22]** Stale `TODO.md` removed.
 - **[G20]** Horizon colour depends only on the render mode (shared `horizonColorForMode` in `src/render/safety.ts`, used by static, comparison, canvas and 3D). User decision 2026-12-01: renderers make no assumptions from the data fields present.
 - **[G19]** Shared UTF-8-safe `svgToDataURL` in `src/render/safety.ts`.
 - **[G14]** `parseOSDJson` unwraps nested `HORIZONS` arrays.
