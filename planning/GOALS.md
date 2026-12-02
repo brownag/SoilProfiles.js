@@ -34,7 +34,9 @@ Source State: STATE_3.md (orchestration 3, PR #31); plan: EXECUTION_PLAN_4.md; r
 
 ## Independent Backlog
 
-- *(none: G4 (holdout) and G5 (no allocations) were pulled into this branch at the user's request)*
+- **[G14]** `parseOSDJson` unwraps nested `HORIZONS` arrays (e.g., `[[...]]` from SKB JSON) with unit tests, and vendored bundles in `soillite` and `geolibre-plugin-soillite` are synced.
+- **[G15]** Improve depth-mode inside-label heuristics (`src/render/static.ts`): vertically center horizon labels (`dominant-baseline="middle"` at `hTop + hHeight / 2`) so 10px bold labels fit down to ~11–12px (instead of requiring `hHeight > 15` due to hardcoded `hTop + 12`), and provide an opt-in built-in auto-leader fallback so callers do not have to mirror pixel-height cutoffs.
+- **[G16]** Handle long horizon designations (`name.length > 5`, e.g., `2Btkqmb1`) cleanly in static SVG sketches by either auto-widening `profileWidth` or suppressing inside text and routing the label to a right-hand leader annotation.
 
 ## Deferred
 
