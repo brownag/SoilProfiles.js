@@ -4,6 +4,7 @@
 * Canvas hover, leave and click events now report the same `horizonId` as the SVG renderers (`<profile>_hz_<name>_<index>`, sanitised). Before, canvas sent `<profile>_hz_<name>` with no index.
 * Static depth-mode horizon labels are vertically centred and now appear on horizons 12 px tall or more (was more than 15 px).
 * New `horizonLabelLeaders` option for `renderStaticSVG()` depth mode: horizons too thin or too narrow for their name are labelled with stacked leader lines in a 50 px right-hand column. Right-hand annotations move past that column.
+* `parseOSDJson()` unwraps nested `HORIZONS` arrays (`[[...]]`, as in SoilKnowledgeBase JSON). Before, it returned no horizons.
 * `stackLabels()` keeps the minimum spacing when positions are not given in depth order.
 
 # SoilProfiles.js 0.3.1 (2026-11-30)
