@@ -7,7 +7,7 @@ Source State: full codebase review on `main` @ `e8cbef9` (STATE_4.md closed; G1â
 
 - **[G25]** `fix/nameless-horizons` is merged and released as 0.4.0 (it contains a breaking output change, G20).
   - Status: waiting on the user (push, PR, merge and npm release are the user's to do).
-  - Exit criteria: 0.4.0 on npm; NEWS "development version" heading renamed to 0.4.0 with the date.
+  - Exit criteria: 0.4.0 on npm; version bumped to 0.4.0 locally (NEWS heading dated 2026-12-01).
 
 ## Sequenced Goals (Dependency DAG)
 
