@@ -27,13 +27,12 @@ function parseRgb(color: string | undefined): [number, number, number] | undefin
   }
   const fn = c.match(/^rgba?\(([^)]*)\)$/i)?.[1];
   if (fn) {
-    // 3 channels, optionally followed by alpha; anything else is unresolved (CSS clamps channels to 0-255)
+    // 3 channels, optionally followed by alpha, each a number or percentage; anything else is unresolved.
+    // CSS clamps channels to 0-255.
     const parts = fn.split(/[\s,/]+/).filter(Boolean);
-    if (parts.length === 3 || parts.length === 4) {
-      const rgb = parts.slice(0, 3).map(p => (p.endsWith('%') ? parseFloat(p) * 2.55 : parseFloat(p)));
-      if (rgb.every(Number.isFinite)) {
-        return rgb.map(v => Math.min(255, Math.max(0, v))) as [number, number, number];
-      }
+    const values = parts.map(p => Number(p.endsWith('%') ? p.slice(0, -1) : p));
+    if ((parts.length === 3 || parts.length === 4) && values.every(Number.isFinite)) {
+      return values.slice(0, 3).map((v, i) => Math.min(255, Math.max(0, parts[i].endsWith('%') ? v * 2.55 : v))) as [number, number, number];
     }
   }
   return undefined;
