@@ -45,6 +45,11 @@ describe('SoilProfile data structures', () => {
         expect(stacked[2]).toBe(30);
     });
 
+    test('Label stacking keeps spacing for unsorted input', () => {
+        expect(stackLabels([10, 5], 11)).toEqual([16, 5]);
+        expect(stackLabels([30, 10, 12], 10)).toEqual([30, 10, 20]);
+    });
+
     it('creates a SoilProfile and correctly sorts initially unordered horizons', () => {
         const p1 = new SoilProfile('p1', [
             { top: 10, bottom: 20, name: 'B', color: '#ff0000' },

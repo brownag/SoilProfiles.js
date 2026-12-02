@@ -7,20 +7,12 @@
  * @returns Adjusted Y positions
  */
 export function stackLabels(yPositions: number[], minSpacing: number): number[] {
-  const sorted = yPositions.map((y, i) => ({ y, i })).sort((a, b) => a.y - b.y);
-  const result = new Array(yPositions.length);
-
-  for (const { y, i } of sorted) {
-    let finalY = y;
-    // Check if this position conflicts with any already placed label
-    for (const other of sorted) {
-      if (other.i >= i) break;
-      const otherY = result[other.i];
-      if (otherY !== undefined && Math.abs(finalY - otherY) < minSpacing) {
-        finalY = otherY + minSpacing;
-      }
-    }
-    result[i] = finalY;
+  const order = yPositions.map((_, i) => i).sort((a, b) => yPositions[a] - yPositions[b]);
+  const result = new Array<number>(yPositions.length);
+  let prev = -Infinity;
+  for (const i of order) {
+    prev = Math.max(yPositions[i], prev + minSpacing);
+    result[i] = prev;
   }
   return result;
 }
