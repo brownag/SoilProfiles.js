@@ -18,6 +18,8 @@ export function getTextColorForBackground(color: string): string {
   return luminance > 0.5 ? '#1a1a1a' : '#ffffff';
 }
 
+const CSS_NUMBER = /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?%?$/i;
+
 function parseRgb(color: string | undefined): [number, number, number] | undefined {
   const c = (color ?? '').trim();
   const hex = c.match(/^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i)?.[1];
@@ -30,8 +32,8 @@ function parseRgb(color: string | undefined): [number, number, number] | undefin
     // 3 channels, optionally followed by alpha, each a number or percentage; anything else is unresolved.
     // CSS clamps channels to 0-255.
     const parts = fn.split(/[\s,/]+/).filter(Boolean);
-    const values = parts.map(p => Number(p.endsWith('%') ? p.slice(0, -1) : p));
-    if ((parts.length === 3 || parts.length === 4) && values.every(Number.isFinite)) {
+    const values = parts.map(p => parseFloat(p));
+    if ((parts.length === 3 || parts.length === 4) && parts.every(p => CSS_NUMBER.test(p))) {
       return values.slice(0, 3).map((v, i) => Math.min(255, Math.max(0, parts[i].endsWith('%') ? v * 2.55 : v))) as [number, number, number];
     }
   }
