@@ -6,7 +6,8 @@ const LIGHT = '#ffffff';
 describe('getTextColorForBackground', () => {
     it.each([
         ['#ffff00', DARK], ['#ff0', DARK], ['#000000', LIGHT], ['#ffff0080', DARK],
-        ['rgb(255, 255, 0)', DARK], ['rgba(255,255,0,0.5)', DARK], ['rgb(0 0 0)', LIGHT], ['rgb(100%, 100%, 0%)', DARK]
+        ['rgb(255, 255, 0)', DARK], ['rgba(255,255,0,0.5)', DARK], ['rgb(0 0 0)', LIGHT], ['rgb(100%, 100%, 0%)', DARK],
+        ['rgb(255 255 0 / 50%)', DARK], ['rgb(0,0,255)', LIGHT], ['rgb(0,0,2000)', LIGHT], ['rgb(255,255,255,0,0)', LIGHT], ['rgb(255,255)', LIGHT]
     ])('parses %s without a DOM', (color, expected) => {
         expect(getTextColorForBackground(color)).toBe(expected);
     });

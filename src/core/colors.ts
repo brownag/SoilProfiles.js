@@ -9,7 +9,8 @@
  * @returns "#1a1a1a" for light backgrounds, "#ffffff" for dark or unresolvable backgrounds
  */
 export function getTextColorForBackground(color: string): string {
-  const rgb = parseRgb(color) ?? parseRgb(resolveWithCanvas(color));
+  // Hex and rgb() are parsed here only; the canvas is for names and hsl() (some canvases accept invalid rgb()).
+  const rgb = parseRgb(color) ?? (/^\s*(#|rgba?\()/i.test(color) ? undefined : parseRgb(resolveWithCanvas(color)));
   if (!rgb) return '#ffffff';
 
   // WCAG luminance formula
@@ -26,9 +27,13 @@ function parseRgb(color: string | undefined): [number, number, number] | undefin
   }
   const fn = c.match(/^rgba?\(([^)]*)\)$/i)?.[1];
   if (fn) {
-    const parts = fn.split(/[\s,/]+/).filter(Boolean).slice(0, 3);
-    if (parts.length === 3) {
-      return parts.map(p => (p.endsWith('%') ? parseFloat(p) * 2.55 : parseFloat(p))) as [number, number, number];
+    // 3 channels, optionally followed by alpha; anything else is unresolved (CSS clamps channels to 0-255)
+    const parts = fn.split(/[\s,/]+/).filter(Boolean);
+    if (parts.length === 3 || parts.length === 4) {
+      const rgb = parts.slice(0, 3).map(p => (p.endsWith('%') ? parseFloat(p) * 2.55 : parseFloat(p)));
+      if (rgb.every(Number.isFinite)) {
+        return rgb.map(v => Math.min(255, Math.max(0, v))) as [number, number, number];
+      }
     }
   }
   return undefined;
