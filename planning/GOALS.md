@@ -27,6 +27,9 @@ Source State: full codebase review on `main` @ `e8cbef9` (STATE_4.md closed; G1â
 - **[G23]** Static texture and properties modes render every profile, not only `profiles[0]` (`static.ts:170,225`).
   - Trigger: a downstream request for multi-profile texture or pH plots.
 
+- **[G26]** Annotation leader connectors route around horizon leader labels when both `horizonLabelLeaders` and annotation `leader: true` are on at overlapping depths (PR #35 review).
+  - Trigger: a concrete use case, or broader annotation layout work (more annotation flexibility is expected later).
+
 ## Blocked / Pruned
 
 - **[G24]** Vendored bundles in `soillite` and `geolibre-plugin-soillite` are synced after G14.

@@ -1,14 +1,14 @@
 # SoilProfiles.js 0.4.0 (2026-12-01)
 
-* **Output change:** horizon colour now depends only on the render `mode` you pass, never on which fields the data has. In `depth` and `thumbnail` mode, `renderStaticSVG()`, `renderInteractive2D()` and `renderInteractive3D()` use the Munsell colour, then `color`, even when `clay` is present. Before, any horizon with `clay` was silently drawn in its texture-class colour. Pass `mode: 'texture'` for texture colours. `renderComparisonSVG()` already behaved this way.
+* **Output change:** the render `mode` decides which colour scheme is used; the data fields present no longer switch it. `mode: 'texture'` uses texture-class colours for horizons with `clay`, and `mode: 'properties'` uses pH colours for horizons with `ph`. Every other case, including those modes when `clay` or `ph` is missing, uses the Munsell colour, then `color`. Before, `renderStaticSVG()`, `renderInteractive2D()` and `renderInteractive3D()` drew any horizon with `clay` in its texture-class colour even in `depth` and `thumbnail` mode. `renderComparisonSVG()` already behaved this way.
 * Horizons without a `name` no longer crash the SVG, comparison and canvas renderers.
 * Canvas hover, leave and click events now report the same `horizonId` as the SVG renderers (`<profile>_hz_<name>_<index>`, sanitised). Before, canvas sent `<profile>_hz_<name>` with no index.
 * Static depth-mode horizon labels are vertically centred and now appear on horizons 12 px tall or more (was more than 15 px).
-* New `horizonLabelLeaders` option for `renderStaticSVG()` depth mode: horizons too thin or too narrow for their name are labelled with stacked leader lines in a 50 px right-hand column. Right-hand annotations move past that column.
+* New `horizonLabelLeaders` option for `renderStaticSVG()` depth mode: horizons too thin or too narrow for their name are labelled with stacked leader lines in a right-hand column sized from the longest horizon name (at least 50 px). Stacked labels stay within the profile height. Right-hand annotations move past that column.
 * `parseOSDJson()` unwraps nested `HORIZONS` arrays (`[[...]]`, as in SoilKnowledgeBase JSON). Before, it returned no horizons.
 * `renderStaticToDataURL()` and `renderComparisonToDataURL()` no longer throw in browsers on non-Latin1 text (e.g. `土`); the SVG is encoded as UTF-8.
-* `getTextColorForBackground()` parses `rgb()`/`rgba()` and 4- and 8-digit hex, and resolves named and `hsl()` colours through the browser canvas. Before, all of these got white text (unreadable on e.g. `yellow`). In Node without a DOM, named colours still fall back to white.
-* `stackLabels()` keeps the minimum spacing when positions are not given in depth order.
+* `getTextColorForBackground()` parses `rgb()`/`rgba()` and 4- and 8-digit hex, and resolves named and `hsl()` colours through the browser canvas. Before, all of these got white text (unreadable on e.g. `yellow`). Malformed `rgb()` (e.g. five arguments) falls back to white, and channels are clamped to 0–255. In Node without a DOM, named colours still fall back to white.
+* `stackLabels()` keeps the minimum spacing when positions are not given in depth order, and takes an optional `maxY` that shifts an overflowing stack upward.
 
 # SoilProfiles.js 0.3.1 (2026-11-30)
 
