@@ -1,27 +1,22 @@
 # Project Goals (`planning/GOALS.md`)
 
-Last Updated: 2026-12-01
+Last Updated: 2026-12-01 (after G15–G18)
 Source State: full codebase review on `main` @ `e8cbef9` (STATE_4.md closed; G1–G7 shipped in PR #32)
 
 ## Circled Goal (Active)
 
-- **[G17]** All renderers handle horizons with no `name`, and they all build horizon IDs with `generateHorizonId`.
-  - Why now: valid input (`name` has been optional since 0.2.0) crashed every renderer (`safeName(undefined)` in `src/render/safety.ts`). Canvas events used a different ID format. Fixing this unblocks testing G14, G15 and G16 with real SKB data.
-  - Exit criteria: `tests/render.test.ts` "horizons without a name" passes for the 4 static modes, comparison and canvas hover (`horizonId` = `p_hz__0`); `make check` is green.
-  - Status: implemented on `fix/nameless-horizons`, not yet committed.
+- **[G14]** `parseOSDJson` unwraps nested `HORIZONS` arrays (`[[...]]` from SKB JSON), with unit tests. Today it returns 0 horizons.
+  - Why now: highest remaining user-visible defect; unblocks G24 (downstream bundle sync).
+  - Exit criteria: a parser test with `HORIZONS: [[...]]` returns the inner horizons; `make check` green.
+  - First action: add the failing test to `tests/parsers.test.ts`.
 
 ## Sequenced Goals (Dependency DAG)
 
-- **[G18]** `stackLabels` (`src/core/layout.ts`) keeps the minimum spacing whatever order the input is in. Today `stackLabels([10, 5], 11)` returns `[10, 5]` because the loop stops on the original index, not on the order labels were placed.
-  - Depends on: none (feeds G15, G16)
-- **[G15]** Depth-mode inside labels (`src/render/static.ts`) are vertically centred (`dominant-baseline="middle"` at `hTop + hHeight / 2`), so 10 px labels fit down to about 11–12 px. Thin horizons fall back to a right-hand leader, reusing the `thinHorizons` and `stackLabels` pattern already in `src/render/comparison.ts`.
-  - Depends on: G17, G18
-- **[G16]** Long horizon designations (`name.length > 5`, e.g. `2Btkqmb1`) in static SVG sketches skip inside text and go to the G15 leader column.
-  - Depends on: G15
+- **[G24]** see Blocked / External Watch.
+  - Depends on: G14 and a release
 
 ## Independent Backlog
 
-- **[G14]** `parseOSDJson` unwraps nested `HORIZONS` arrays (`[[...]]` from SKB JSON), with unit tests. Today it returns 0 horizons.
 - **[G19]** One shared `svgToDataURL` helper that is UTF-8 safe replaces the copies at `static.ts:300` and `comparison.ts:152`. In the browser path, `btoa` throws on non-Latin1 text (`'土'`).
 - **[G20]** Static depth and thumbnail modes colour horizons by Munsell, then `color`, matching comparison. Today any horizon with `clay` gets a texture colour even in depth mode (`static.ts:71,131`).
   - Decision needed: is the texture override intended? This changes output.
@@ -53,6 +48,10 @@ Source State: full codebase review on `main` @ `e8cbef9` (STATE_4.md closed; G1�
   - Reason: +209 B and the max stays at 2.546.
 
 ## Completed
+
+- **[G17]** Renderers handle nameless horizons; canvas uses `generateHorizonId` (`7167cd7`).
+- **[G18]** `stackLabels` keeps spacing for unsorted input.
+- **[G15]**, **[G16]** Centred depth-mode labels from 12 px; opt-in `horizonLabelLeaders` routes thin horizons and wide names to stacked leaders. Long names render inside as before unless leaders are on.
 
 - **[G1]–[G7]** Low-value Munsell fit, model port, rare-domain and holdout bounds, allocation-free hot path, research note, NEWS (PR #32, released in 0.3.0).
 - **[G10]** PR #31 merged.
