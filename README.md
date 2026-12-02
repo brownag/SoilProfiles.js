@@ -72,6 +72,8 @@ document.getElementById('profile-container').innerHTML = svgString;
 
 In depth mode, horizons under 12 px tall get no inside label. Pass `horizonLabelLeaders: true` to label them, and names too wide for the profile (e.g. `2Btkqmb1`), with leader lines in a right-hand column.
 
+Depth mode leaves `margin: { top: 40, right: 20, bottom: 40, left: 60 }` (px) around the profiles; the depth axis sits in the left margin. Pass `margin` (any subset) to change it, e.g. `margin: { left: 70, right: 10 }`.
+
 ### Interactive 2D Rendering (Browser Only)
 
 ```typescript
