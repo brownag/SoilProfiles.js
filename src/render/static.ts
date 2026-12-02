@@ -1,7 +1,7 @@
 import { SoilProfileCollection } from '../core/SoilProfileCollection';
 import { SoilProfile } from '../core/SoilProfile';
 import { StaticRenderOptions, Horizon, RenderMode, RenderAnnotationsOptions } from '../core/types';
-import { escapeSvgAttribute, escapeSvgText, finiteNumber, sanitizeColor, generateHorizonId, serializeHorizonData, getSafeProfileId } from './safety';
+import { escapeSvgAttribute, escapeSvgText, finiteNumber, sanitizeColor, generateHorizonId, serializeHorizonData, getSafeProfileId, svgToDataURL } from './safety';
 import { classifyTextureUSDA, getTextureColor } from '../core/texture';
 import { getPhColor, clampPh } from '../core/phScale';
 import { isDarkMode, THEMES, getTextColorForBackground, resolveHorizonColor } from '../core/colors';
@@ -320,8 +320,7 @@ function drawDepthScale(marginLeft: number, maxDepth: number, depthScale: number
 
 export function renderStaticToDataURL(profiles: SoilProfileCollection, options: StaticRenderOptions): string {
     const svg = renderStaticSVG(profiles, options);
-    // Convert SVG to data URI (base64)
-    return 'data:image/svg+xml;base64,' + (typeof Buffer !== 'undefined' ? Buffer.from(svg).toString('base64') : btoa(svg));
+    return svgToDataURL(svg);
 }
 
 export function renderStaticToDOM(container: HTMLElement, profiles: SoilProfileCollection, options: StaticRenderOptions): void {

@@ -2,7 +2,7 @@ import { SoilProfile } from '../src/core/SoilProfile';
 import { SoilProfileCollection } from '../src/core/SoilProfileCollection';
 import { renderStaticSVG, renderStaticToDataURL } from '../src/render/static';
 import { renderInteractive2D } from '../src/render/interactive';
-import { renderComparison, renderComparisonSVG } from '../src/render/comparison';
+import { renderComparison, renderComparisonSVG, renderComparisonToDataURL } from '../src/render/comparison';
 
 describe('Rendering', () => {
     const col = new SoilProfileCollection([
@@ -313,6 +313,25 @@ describe('Rendering', () => {
             canvas.getBoundingClientRect = () => ({ left: 0, top: 0 } as DOMRect);
             canvas.dispatchEvent(new MouseEvent('mousemove', { clientX: 50, clientY: 60 }));
             expect(ids).toEqual(['p_hz__0']);
+        });
+    });
+
+    describe('data URLs without Buffer (browser path)', () => {
+        const unicode = new SoilProfileCollection([new SoilProfile('土壌', [{ name: 'Ä', top: 0, bottom: 20, color: '#808080' }])]);
+        const realBuffer = globalThis.Buffer;
+        // jsdom lacks TextEncoder; every target browser has it.
+        beforeAll(() => { (globalThis as any).TextEncoder ??= require('util').TextEncoder; });
+        beforeEach(() => { (globalThis as any).Buffer = undefined; });
+        afterEach(() => { globalThis.Buffer = realBuffer; });
+
+        it.each([
+            ['static', () => renderStaticToDataURL(unicode, { width: 200, height: 200, format: 'svg' })],
+            ['comparison', () => renderComparisonToDataURL(unicode, { width: 200, height: 200, format: 'svg' })]
+        ])('encodes non-Latin1 text as UTF-8 base64 (%s)', (_, render) => {
+            const url = render();
+            globalThis.Buffer = realBuffer;
+            const svg = Buffer.from(url.replace('data:image/svg+xml;base64,', ''), 'base64').toString('utf8');
+            expect(svg).toContain('土壌');
         });
     });
 });

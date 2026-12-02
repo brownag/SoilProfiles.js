@@ -4,7 +4,7 @@ import { isDarkMode, THEMES, getTextColorForBackground, resolveHorizonColor } fr
 import { classifyTextureUSDA, getTextureColor } from '../core/texture';
 import { getPhColor } from '../core/phScale';
 import { stackLabels } from '../core/layout';
-import { escapeSvgText, escapeSvgAttribute, sanitizeColor, generateHorizonId, serializeHorizonData, getSafeProfileId } from './safety';
+import { escapeSvgText, escapeSvgAttribute, sanitizeColor, generateHorizonId, serializeHorizonData, getSafeProfileId, svgToDataURL } from './safety';
 import { munsellToHex } from '../core/munsell';
 import { renderAnnotationsSVG, renderAnnotationLegendSVG } from './annotations';
 import { attachHorizonEventListeners, hasHorizonEventHandlers } from './events';
@@ -149,7 +149,7 @@ export function renderComparison(container: HTMLElement, profiles: SoilProfileCo
 
 export function renderComparisonToDataURL(profiles: SoilProfileCollection, options: ComparisonRenderOptions): string {
     const svg = renderComparisonSVG(profiles, options);
-    return 'data:image/svg+xml;base64,' + (typeof Buffer !== 'undefined' ? Buffer.from(svg).toString('base64') : btoa(svg));
+    return svgToDataURL(svg);
 }
 
 /**

@@ -93,3 +93,13 @@ export function serializeHorizonData(horizon: any): string {
     return '{}';
   }
 }
+
+/** Base64 SVG data URL; encodes text as UTF-8 so non-Latin1 names work in browsers (btoa alone throws). */
+export function svgToDataURL(svg: string): string {
+  if (typeof Buffer !== 'undefined') {
+    return 'data:image/svg+xml;base64,' + Buffer.from(svg).toString('base64');
+  }
+  let binary = '';
+  for (const byte of new TextEncoder().encode(svg)) binary += String.fromCharCode(byte);
+  return 'data:image/svg+xml;base64,' + btoa(binary);
+}
