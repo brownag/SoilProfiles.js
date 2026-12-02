@@ -1,14 +1,13 @@
 # Project Goals (`planning/GOALS.md`)
 
-Last Updated: 2026-12-01 (after G14–G18)
+Last Updated: 2026-12-01 (after G14–G19)
 Source State: full codebase review on `main` @ `e8cbef9` (STATE_4.md closed; G1–G7 shipped in PR #32)
 
 ## Circled Goal (Active)
 
-- **[G19]** One shared `svgToDataURL` helper that is UTF-8 safe replaces the copies in `src/render/static.ts` and `src/render/comparison.ts`. In the browser path, `btoa` throws on non-Latin1 text (`'土'`).
-  - Why now: crash on valid input in browsers; small, no decision needed. G20 is higher impact but waits on a user decision.
-  - Exit criteria: a test with `Buffer` unavailable and a non-Latin1 name returns a decodable data URL from both renderers; `make check` green.
-  - First action: add the failing test to `tests/render.test.ts`.
+- **[G20]** Static depth and thumbnail modes colour horizons by Munsell, then `color`, matching comparison. Today any horizon with `clay` gets a texture colour even in depth mode (depth and thumbnail loops in `static.ts`).
+  - Why now: largest remaining output inconsistency between renderers; changes default output, so it should land before the next release.
+  - Blocked on: user decision on whether the texture override is intended.
 
 ## Sequenced Goals (Dependency DAG)
 
@@ -17,8 +16,6 @@ Source State: full codebase review on `main` @ `e8cbef9` (STATE_4.md closed; G1�
 
 ## Independent Backlog
 
-- **[G20]** Static depth and thumbnail modes colour horizons by Munsell, then `color`, matching comparison. Today any horizon with `clay` gets a texture colour even in depth mode (depth and thumbnail loops in `static.ts`).
-  - Decision needed: is the texture override intended? This changes output.
 - **[G21]** `getTextColorForBackground` handles named and `rgb()` colours. Today it returns white for both.
 - **[G22]** `TODO.md` is removed. It still tracks the v0.2.0 release.
 
@@ -48,6 +45,7 @@ Source State: full codebase review on `main` @ `e8cbef9` (STATE_4.md closed; G1�
 
 ## Completed
 
+- **[G19]** Shared UTF-8-safe `svgToDataURL` in `src/render/safety.ts`.
 - **[G14]** `parseOSDJson` unwraps nested `HORIZONS` arrays.
 - **[G17]** Renderers handle nameless horizons; canvas uses `generateHorizonId` (`7167cd7`).
 - **[G18]** `stackLabels` keeps spacing for unsorted input.
