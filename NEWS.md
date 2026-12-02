@@ -1,3 +1,8 @@
+# SoilProfiles.js (development version)
+
+* Horizons without a `name` no longer crash the SVG, comparison and canvas renderers.
+* Canvas hover, leave and click events now report the same `horizonId` as the SVG renderers (`<profile>_hz_<name>_<index>`, sanitised). Before, canvas sent `<profile>_hz_<name>` with no index.
+
 # SoilProfiles.js 0.3.1 (2026-11-30)
 
 * Depth annotations accept `leader: true`. A leader draws a short line from the depth (or range midpoint) on the profile edge to a label in the right-hand annotation column, and labels are spaced so they do not overlap. Useful for thin horizons that are too short to label inside. Default output is unchanged for annotations without `leader`.

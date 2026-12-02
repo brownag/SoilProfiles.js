@@ -1,7 +1,7 @@
 import { SoilProfileCollection } from '../core/SoilProfileCollection';
 import { SoilProfile } from '../core/SoilProfile';
 import { InteractiveRenderOptions, TooltipLine, RenderAnnotationsOptions } from '../core/types';
-import { sanitizeColor, setTooltipContent } from './safety';
+import { sanitizeColor, setTooltipContent, generateHorizonId } from './safety';
 import { classifyTextureUSDA, textureCodeToName, getTextureColor } from '../core/texture';
 import { getPhColor } from '../core/phScale';
 import { isDarkMode, THEMES, getTextColorForBackground, resolveHorizonColor } from '../core/colors';
@@ -67,7 +67,7 @@ export function renderInteractive2D(container: HTMLElement, profiles: SoilProfil
     : Math.max(20, (width - padding * 2) / Math.max(1, profiles.profiles.length) - profileSpacing);
 
   // precalculate drawing regions for hit testing (hovers)
-  type HitRegion = { x: number, y: number, w: number, h: number, tooltipLines: TooltipLine[], horizon?: any, profileId?: string, annotation?: any };
+  type HitRegion = { x: number, y: number, w: number, h: number, tooltipLines: TooltipLine[], horizon?: any, horizonId?: string, profileId?: string, annotation?: any };
   const hitRegions: HitRegion[] = [];
 
   // Draw background
@@ -105,7 +105,7 @@ export function renderInteractive2D(container: HTMLElement, profiles: SoilProfil
       ctx.fillText(profile.id, xOffset + profileWidth / 2, currentPadding - 15);
     }
 
-    profile.horizons.forEach(horizon => {
+    profile.horizons.forEach((horizon, hIdx) => {
       const yOffset = currentPadding + (horizon.top * depthScale);
       const hHeight = (horizon.bottom - horizon.top) * depthScale;
 
@@ -169,6 +169,7 @@ export function renderInteractive2D(container: HTMLElement, profiles: SoilProfil
         h: hHeight,
         tooltipLines,
         horizon,
+        horizonId: generateHorizonId(profile.id, horizon.name, hIdx),
         profileId: profile.id
       });
 
@@ -180,14 +181,14 @@ export function renderInteractive2D(container: HTMLElement, profiles: SoilProfil
           ctx.textBaseline = 'middle';
           const fontSize = Math.min(24, Math.floor(hHeight * 0.8));
           ctx.font = `bold ${fontSize}px Arial`;
-          ctx.fillText(horizon.name, xOffset + profileWidth / 2, yOffset + hHeight / 2);
+          ctx.fillText(horizon.name ?? '', xOffset + profileWidth / 2, yOffset + hHeight / 2);
         }
       } else if (hHeight > 15) {
         ctx.fillStyle = getTextColorForBackground(color);
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
         ctx.font = 'bold 10px Arial';
-        ctx.fillText(horizon.name, xOffset + profileWidth / 2, yOffset + hHeight / 2);
+        ctx.fillText(horizon.name ?? '', xOffset + profileWidth / 2, yOffset + hHeight / 2);
       }
     });
 
@@ -206,9 +207,9 @@ export function renderInteractive2D(container: HTMLElement, profiles: SoilProfil
     let lastHoveredRegion: (typeof hitRegions)[0] | null = null;
 
     const fireLeave = (region: (typeof hitRegions)[0], e: MouseEvent, mouseX: number, mouseY: number) => {
-      if (options.onHorizonLeave && region.horizon && region.profileId) {
+      if (options.onHorizonLeave && region.horizonId && region.profileId) {
         options.onHorizonLeave({
-          horizonId: `${region.profileId}_hz_${region.horizon.name.toLowerCase()}`,
+          horizonId: region.horizonId!,
           profileId: region.profileId,
           horizon: region.horizon,
           event: e,
@@ -232,9 +233,9 @@ export function renderInteractive2D(container: HTMLElement, profiles: SoilProfil
             if (lastHoveredRegion) {
               fireLeave(lastHoveredRegion, e, mouseX, mouseY);
             }
-            if (options.onHorizonHover && region.horizon && region.profileId) {
+            if (options.onHorizonHover && region.horizonId && region.profileId) {
               options.onHorizonHover({
-                horizonId: `${region.profileId}_hz_${region.horizon.name.toLowerCase()}`,
+                horizonId: region.horizonId!,
                 profileId: region.profileId,
                 horizon: region.horizon,
                 event: e,
@@ -280,9 +281,9 @@ export function renderInteractive2D(container: HTMLElement, profiles: SoilProfil
       for (const region of hitRegions) {
         if (mouseX >= region.x && mouseX <= region.x + region.w &&
             mouseY >= region.y && mouseY <= region.y + region.h) {
-          if (region.horizon && region.profileId) {
+          if (region.horizonId && region.profileId) {
             options.onHorizonClick({
-              horizonId: `${region.profileId}_hz_${region.horizon.name.toLowerCase()}`,
+              horizonId: region.horizonId!,
               profileId: region.profileId,
               horizon: region.horizon,
               event: e,

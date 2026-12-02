@@ -289,4 +289,30 @@ describe('Rendering', () => {
             expect(div.innerHTML).toContain('max-width:200px');
         });
     });
+
+    describe('horizons without a name', () => {
+        const nameless = new SoilProfileCollection([
+            new SoilProfile('p', [{ top: 0, bottom: 40, color: '#808080', ph: 6 }])
+        ]);
+
+        it.each(['depth', 'texture', 'properties', 'thumbnail'] as const)('renders static %s mode', mode => {
+            expect(renderStaticSVG(nameless, { width: 200, height: 200, format: 'svg', mode })).toContain('data-horizon-id="p_hz__0"');
+        });
+
+        it('renders a comparison', () => {
+            expect(renderComparisonSVG(nameless, { width: 200, height: 200, format: 'svg' })).toContain('data-horizon-id="p_hz__0"');
+        });
+
+        it('fires canvas hover with the same horizon id as SVG', () => {
+            const div = document.createElement('div');
+            Object.defineProperty(div, 'clientWidth', { value: 200 });
+            Object.defineProperty(div, 'clientHeight', { value: 200 });
+            const ids: string[] = [];
+            renderInteractive2D(div, nameless, { interactive: true, arrangement: '2d', onHorizonHover: p => ids.push(p.horizonId) });
+            const canvas = div.querySelector('canvas')!;
+            canvas.getBoundingClientRect = () => ({ left: 0, top: 0 } as DOMRect);
+            canvas.dispatchEvent(new MouseEvent('mousemove', { clientX: 50, clientY: 60 }));
+            expect(ids).toEqual(['p_hz__0']);
+        });
+    });
 });

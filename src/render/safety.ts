@@ -72,11 +72,11 @@ export function setTooltipContent(tooltip: HTMLElement, lines: TooltipLine[]): v
   });
 }
 
-function safeName(str: string): string {
-  return str.toLowerCase().replace(/[^a-z0-9_-]/g, '_');
+function safeName(str: unknown): string {
+  return formatDisplayValue(str).toLowerCase().replace(/[^a-z0-9_-]/g, '_');
 }
 
-export function generateHorizonId(profileId: string, horizonName: string, index: number): string {
+export function generateHorizonId(profileId: string, horizonName: string | undefined, index: number): string {
   return `${safeName(profileId)}_hz_${safeName(horizonName)}_${index}`;
 }
 
